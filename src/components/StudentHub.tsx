@@ -11,6 +11,7 @@ import { useFocusTrap } from '../lib/useFocusTrap';
 import { trackEvent } from '../lib/analytics';
 import { extractTextFromPdf } from '../utils/pdfExtractor';
 import { generateContent } from '../lib/api';
+import SubjectSelector, { CUSTOM_SUBJECT_OPTION } from './SubjectSelector';
 
 
 interface StudentHubProps {
@@ -33,7 +34,7 @@ const SUBJECT_ACCENT: Record<string, string> = {
 };
 
 export default function StudentHub({ onLogout }: StudentHubProps) {
-  const { subjects, notes, rateNote, submitQuizAttempt, addNote, updateNote, generatePdfStudyBundle, profile, user } = useAppContext();
+  const { subjects, notes, rateNote, submitQuizAttempt, addNote, addCustomSubject, updateNote, generatePdfStudyBundle, profile, user } = useAppContext();
   const [isGeneratingAiContent, setIsGeneratingAiContent] = useState(false);
   const studentName = profile?.name || user?.user_metadata?.name || 'Student';
   const studentFirstName = studentName.split(' ')[0];
@@ -170,6 +171,8 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
   const [showUploadForm, setShowUploadForm] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadSubject, setUploadSubject] = useState(subjects[0]?.id ?? '');
+  const [customSubjectName, setCustomSubjectName] = useState('');
+  const [customSubjectIcon, setCustomSubjectIcon] = useState('📚');
   const [uploadKeywords, setUploadKeywords] = useState('');
 
   // File Upload State
@@ -551,13 +554,26 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
       return;
     }
 
+    if (uploadSubject === CUSTOM_SUBJECT_OPTION && !customSubjectName.trim()) {
+      showToast('Please enter a custom subject name or select an existing subject');
+      return;
+    }
+
     setIsAnalyzing(true);
     showToast('AI is generating your note, quiz & flashcards...');
 
     try {
+      let targetSubjectId = uploadSubject;
+      if (uploadSubject === CUSTOM_SUBJECT_OPTION) {
+        const createdSubject = await addCustomSubject(customSubjectName, customSubjectIcon);
+        targetSubjectId = createdSubject.id;
+        setUploadSubject(createdSubject.id);
+        setCustomSubjectName('');
+      }
+
       const bundle = await generatePdfStudyBundle({
         title: uploadTitle.trim(),
-        subjectId: uploadSubject,
+        subjectId: targetSubjectId,
         extractedText: extractedPdfText,
         fileName: selectedFile.name,
       });
@@ -570,7 +586,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
       await addNote({
         title: uploadTitle.trim(),
         content: bundle.studyNote,
-        subjectId: uploadSubject,
+        subjectId: targetSubjectId,
         authorName: studentName,
         authorRole: 'student',
         authorAvatar: studentAvatar,
@@ -584,7 +600,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
         quiz: bundle.quiz,
         flashcards: bundle.flashcards,
       });
-      trackEvent('student_upload_note', { subjectId: uploadSubject, aiRating: bundle.aiRating });
+      trackEvent('student_upload_note', { subjectId: targetSubjectId, aiRating: bundle.aiRating });
       showToast(`Note uploaded! AI rated ${bundle.aiRating.toFixed(1)}/5 & coins credited!`);
       setUploadTitle('');
       setUploadKeywords('');
@@ -1365,21 +1381,17 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-semibold text-[#2C1A12] mb-3">Subject</label>
-                      <div className="relative">
-                        <select
-                          value={uploadSubject}
-                          onChange={(e) => setUploadSubject(e.target.value)}
-                          className="w-full px-5 py-4 rounded-xl border border-[#EDE4D8] bg-white focus:outline-none focus:ring-4 focus:ring-[#C26D43]/15 focus:border-[#C26D43] transition-all text-[#2C1A12] text-base shadow-xs appearance-none cursor-pointer"
-                        >
-                          {subjects.map((s) => (
-                            <option key={s.id} value={s.id}>{s.icon} {s.name}</option>
-                          ))}
-                        </select>
-                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8A7D73] pointer-events-none" />
-                      </div>
-                    </div>
+                    <SubjectSelector
+                      subjects={subjects}
+                      value={uploadSubject}
+                      onChange={setUploadSubject}
+                      customName={customSubjectName}
+                      onCustomNameChange={setCustomSubjectName}
+                      customIcon={customSubjectIcon}
+                      onCustomIconChange={setCustomSubjectIcon}
+                      onCreateCustomSubject={addCustomSubject}
+                      onNotify={showToast}
+                    />
 
                     <div>
                       <label className="block text-sm font-semibold text-[#2C1A12] mb-3">Keywords <span className="text-[#8A7D73] font-normal">(comma-separated)</span></label>

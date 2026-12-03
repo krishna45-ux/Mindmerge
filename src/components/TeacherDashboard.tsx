@@ -10,6 +10,7 @@ import { useAppContext } from '../context/AppContext';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { trackEvent } from '../lib/analytics';
 import { extractTextFromPdf } from '../utils/pdfExtractor';
+import SubjectSelector, { CUSTOM_SUBJECT_OPTION } from './SubjectSelector';
 
 export interface TeacherClass {
   id: string;
@@ -94,7 +95,7 @@ interface TeacherDashboardProps {
 }
 
 export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogout }: TeacherDashboardProps) {
-  const { subjects, notes, teacher, profile, updateUserProfile, addNote, generatePdfStudyBundle, generateMasterNote, setCurrentDraftNote } = useAppContext();
+  const { subjects, notes, teacher, profile, updateUserProfile, addNote, addCustomSubject, generatePdfStudyBundle, generateMasterNote, setCurrentDraftNote } = useAppContext();
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [dashboardTab, setDashboardTab] = useState('ai-generation');
@@ -108,6 +109,8 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
   // Raw upload state
   const [rawTitle, setRawTitle] = useState('');
   const [rawSubject, setRawSubject] = useState(subjects[0]?.id ?? '');
+  const [customSubjectName, setCustomSubjectName] = useState('');
+  const [customSubjectIcon, setCustomSubjectIcon] = useState('📚');
   const [rawKeywords, setRawKeywords] = useState('');
 
   // AI Rating Modal
@@ -262,13 +265,26 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
       return;
     }
 
+    if (rawSubject === CUSTOM_SUBJECT_OPTION && !customSubjectName.trim()) {
+      showToast('Please enter a custom subject name or select an existing subject');
+      return;
+    }
+
     setIsAnalyzing(true);
     showToast('AI is generating your note, quiz & flashcards...');
 
     try {
+      let targetSubjectId = rawSubject;
+      if (rawSubject === CUSTOM_SUBJECT_OPTION) {
+        const createdSubject = await addCustomSubject(customSubjectName, customSubjectIcon);
+        targetSubjectId = createdSubject.id;
+        setRawSubject(createdSubject.id);
+        setCustomSubjectName('');
+      }
+
       const bundle = await generatePdfStudyBundle({
         title: rawTitle.trim(),
-        subjectId: rawSubject,
+        subjectId: targetSubjectId,
         extractedText: extractedPdfText,
         fileName: selectedFile.name,
       });
@@ -284,7 +300,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
       const uploadResult = await addNote({
         title: rawTitle.trim(),
         content: bundle.studyNote,
-        subjectId: rawSubject,
+        subjectId: targetSubjectId,
         authorName: teacher.name,
         authorRole: 'teacher',
         authorAvatar: teacher.avatar,
@@ -301,7 +317,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
       setCurrentDraftNote(uploadResult.note);
       trackEvent('teacher_upload_note', {
-        subjectId: rawSubject,
+        subjectId: targetSubjectId,
         aiRating: bundle.aiRating,
         coinsEarned,
         quizCount: bundle.quiz.length,
@@ -875,21 +891,17 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                         />
                       </div>
 
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-3">Subject</label>
-                        <div className="relative">
-                          <select
-                            value={rawSubject}
-                            onChange={(e) => setRawSubject(e.target.value)}
-                            className="w-full px-5 py-4 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-4 focus:ring-lagoon-500/10 focus:border-lagoon-500 transition-all text-slate-800 text-base shadow-sm appearance-none"
-                          >
-                            {subjects.map((s) => (
-                              <option key={s.id} value={s.id}>{s.icon} {s.name}</option>
-                            ))}
-                          </select>
-                          <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                        </div>
-                      </div>
+                      <SubjectSelector
+                        subjects={subjects}
+                        value={rawSubject}
+                        onChange={setRawSubject}
+                        customName={customSubjectName}
+                        onCustomNameChange={setCustomSubjectName}
+                        customIcon={customSubjectIcon}
+                        onCustomIconChange={setCustomSubjectIcon}
+                        onCreateCustomSubject={addCustomSubject}
+                        onNotify={showToast}
+                      />
 
                       <div>
                         <label className="block text-sm font-semibold text-slate-700 mb-3">Keywords <span className="text-slate-400 font-normal">(comma-separated)</span></label>

@@ -72,7 +72,7 @@ export interface RateNoteResult {
 }
 
 // ─── Subjects ───────────────────────────────────────────────────
-const SUBJECTS: Subject[] = [
+const DEFAULT_SUBJECTS: Subject[] = [
   { id: 'cs-ai', name: 'Artificial Intelligence', icon: '🤖' },
   { id: 'cs-ml', name: 'Machine Learning', icon: '🧠' },
   { id: 'cs-ds', name: 'Data Structures', icon: '🌲' },
@@ -168,6 +168,7 @@ interface AppContextValue {
   submitQuizAttempt: (noteId: string, score: number, total: number) => Promise<QuizAttemptResult>;
   refreshProfile: () => Promise<void>;
   refreshNotes: () => Promise<void>;
+  addCustomSubject: (name: string, icon?: string) => Promise<Subject>;
   generatePdfStudyBundle: (params: {
     title: string;
     subjectId: string;
@@ -196,6 +197,7 @@ const OAUTH_PENDING_ROLE_KEY = 'mindmerge_pending_oauth_role';
 
 // ─── Provider ───────────────────────────────────────────────────
 export function AppContextProvider({ children }: { children: React.ReactNode }) {
+  const [subjects, setSubjects] = useState<Subject[]>(DEFAULT_SUBJECTS);
   const [notes, setNotes] = useState<Note[]>([]);
   const [currentDraftNote, setCurrentDraftNote] = useState<Note | null>(null);
   const [user, setUser] = useState<any>(null);
@@ -264,6 +266,29 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     if (latest) setProfile(latest);
   }, [user, fetchProfileById]);
 
+  const refreshSubjects = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('subjects')
+      .select('id, name, icon, is_default, created_at')
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.warn('Failed to fetch subjects:', error.message);
+      return;
+    }
+    if (Array.isArray(data) && data.length > 0) {
+      setSubjects(
+        data.map((row: any) => ({
+          id: row.id,
+          name: row.name,
+          icon: row.icon || '📚',
+        }))
+      );
+    }
+  }, []);
+
   const refreshNotes = useCallback(async () => {
     if (!supabase) return;
     const { data, error } = await supabase
@@ -321,7 +346,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
           } catch {}
         }
         if (active) setProfile(prof);
-        await refreshNotes();
+        await Promise.all([refreshSubjects(), refreshNotes()]);
       } else {
         setUser(null);
         setProfile(null);
@@ -336,6 +361,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
         if (active) setLoading(false);
       });
 
+    refreshSubjects();
     refreshNotes();
 
     const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
@@ -352,6 +378,13 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
           refreshNotes();
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'subjects' },
+        () => {
+          refreshSubjects();
+        }
+      )
       .subscribe();
 
     return () => {
@@ -359,7 +392,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
       authSub?.subscription?.unsubscribe();
       supabase?.removeChannel(channel);
     };
-  }, [fetchProfileById, refreshNotes]);
+  }, [fetchProfileById, refreshNotes, refreshSubjects]);
 
   const teacher: TeacherProfile = {
     name: profile?.name || user?.user_metadata?.name || 'Instructor',
@@ -367,6 +400,80 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     coins: profile?.coins ?? 0,
     uploadCount: profile?.upload_count ?? 0,
   };
+
+  const addCustomSubject = useCallback(
+    async (rawName: string, icon = '📚'): Promise<Subject> => {
+      const cleanedName = rawName.trim().replace(/\s+/g, ' ');
+      if (cleanedName.length < 2 || cleanedName.length > 80) {
+        throw new Error('Custom subject name must be between 2 and 80 characters.');
+      }
+
+      const existingLocal = subjects.find(
+        (s) => s.name.toLowerCase() === cleanedName.toLowerCase()
+      );
+      if (existingLocal) {
+        return existingLocal;
+      }
+
+      const client = assertSupabase();
+      if (!user?.id) {
+        throw new Error('Please sign in to create a custom subject.');
+      }
+
+      const slugBase = cleanedName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 32) || 'subject';
+      const suffix = Math.random().toString(36).slice(2, 6);
+      const id = `custom-${slugBase}-${suffix}`;
+
+      const { data, error } = await client
+        .from('subjects')
+        .insert({
+          id,
+          name: cleanedName,
+          icon: icon.trim() || '📚',
+          created_by: user.id,
+          is_default: false,
+        })
+        .select('id, name, icon')
+        .single();
+
+      if (error) {
+        // Handle race condition if another user already created this exact subject name
+        const { data: existingRemote } = await client
+          .from('subjects')
+          .select('id, name, icon')
+          .ilike('name', cleanedName)
+          .maybeSingle();
+
+        if (existingRemote) {
+          const found: Subject = {
+            id: existingRemote.id,
+            name: existingRemote.name,
+            icon: existingRemote.icon || '📚',
+          };
+          setSubjects((prev) =>
+            prev.some((s) => s.id === found.id) ? prev : [...prev, found]
+          );
+          return found;
+        }
+        throw new Error(error.message || 'Could not save custom subject.');
+      }
+
+      const created: Subject = {
+        id: data.id,
+        name: data.name,
+        icon: data.icon || '📚',
+      };
+      setSubjects((prev) =>
+        prev.some((s) => s.id === created.id) ? prev : [...prev, created]
+      );
+      return created;
+    },
+    [subjects, user?.id]
+  );
 
   const generatePdfStudyBundle = useCallback(
     async ({
@@ -380,7 +487,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
       extractedText: string;
       fileName?: string;
     }): Promise<PdfStudyBundle> => {
-      const subjectName = SUBJECTS.find((s) => s.id === subjectId)?.name || subjectId;
+      const subjectName = subjects.find((s) => s.id === subjectId)?.name || subjectId;
       const sourceText = extractedText.trim();
       if (!sourceText) {
         throw new Error(
@@ -428,7 +535,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
         flashcards: parsed.flashcards.filter((f) => f?.front && f?.back),
       };
     },
-    []
+    [subjects]
   );
 
   const addNote = useCallback(
@@ -522,7 +629,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
         setNotes((prev) => prev.map((n) => (n.id === noteId ? mapped : n)));
       }
     },
-    []
+    [subjects]
   );
 
   const rateNote = useCallback(
@@ -617,7 +724,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
   const generateMasterNote = useCallback(
     async (subjectId: string): Promise<Note> => {
       const subjectNotes = notes.filter((n) => n.subjectId === subjectId && n.type === 'raw');
-      const subject = SUBJECTS.find((s) => s.id === subjectId);
+      const subject = subjects.find((s) => s.id === subjectId);
       const subjectName = subject?.name ?? 'Subject';
 
       if (subjectNotes.length === 0) {
@@ -691,7 +798,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
       setCurrentDraftNote(draftNote);
       return draftNote;
     },
-    [notes, user?.id, profile]
+    [notes, subjects, user?.id, profile]
   );
 
   const publishDraftNote = useCallback(
@@ -889,7 +996,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
   return (
     <AppContext.Provider
       value={{
-        subjects: SUBJECTS,
+        subjects,
         notes,
         user,
         profile,
@@ -906,6 +1013,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
         submitQuizAttempt,
         refreshProfile,
         refreshNotes,
+        addCustomSubject,
         generatePdfStudyBundle,
         generateMasterNote,
         login,

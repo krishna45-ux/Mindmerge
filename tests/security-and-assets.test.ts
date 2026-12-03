@@ -102,6 +102,26 @@ describe('Production Security, Configuration & Asset Budget Checks', () => {
     expect(appTsx).not.toContain("onPublish={() => setStageAndPersist('student-view')}");
   });
 
+  it('enforces RLS on custom subjects migration and wires SubjectSelector into upload flows', () => {
+    const subjectsSql = fs.readFileSync(
+      path.join(ROOT, 'supabase', 'migrations', '003_custom_subjects.sql'),
+      'utf8'
+    );
+    expect(subjectsSql).toContain('ALTER TABLE public.subjects ENABLE ROW LEVEL SECURITY;');
+    expect(subjectsSql).toContain('auth.uid() = created_by');
+
+    const teacherDash = fs.readFileSync(
+      path.join(ROOT, 'src', 'components', 'TeacherDashboard.tsx'),
+      'utf8'
+    );
+    const studentHub = fs.readFileSync(
+      path.join(ROOT, 'src', 'components', 'StudentHub.tsx'),
+      'utf8'
+    );
+    expect(teacherDash).toContain('SubjectSelector');
+    expect(studentHub).toContain('SubjectSelector');
+  });
+
   it('keeps all static assets in public/ at or under 260 KB', () => {
     const publicFiles = collectFiles(path.join(ROOT, 'public'));
     const maxBytes = 260 * 1024;
