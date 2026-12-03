@@ -13,7 +13,7 @@ interface TeacherReviewProps {
 }
 
 export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps) {
-  const { currentDraftNote, setCurrentDraftNote, publishDraftNote, generateMasterNote, notes, subjects } = useAppContext();
+  const { currentDraftNote, setCurrentDraftNote, publishDraftNote, generateMasterNote, notes, subjects, teacher } = useAppContext();
   
   const [activeTab, setActiveTab] = useState('master-note');
   const [isSourcesOpen, setIsSourcesOpen] = useState(false);
@@ -484,10 +484,10 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
           </button>
           <div className="flex items-center gap-3 pl-3 md:pl-5 border-l border-[#EDE4D8]">
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-bold text-[#2C1A12] leading-none">Dr. Anjali Sharma</p>
-              <p className="text-xs text-[#8A7D73] mt-1">Computer Science</p>
+              <p className="text-sm font-bold text-[#2C1A12] leading-none">{teacher.name}</p>
+              <p className="text-xs text-[#8A7D73] mt-1">Faculty Member</p>
             </div>
-            <img src="/avatars/anjali.svg" alt="Profile" className="w-8 h-8 md:w-9 md:h-9 rounded-full ring-2 ring-[#EDE4D8] shadow-sm" referrerPolicy="no-referrer" />
+            <img src={teacher.avatar || '/avatars/anjali.svg'} alt="Profile" className="w-8 h-8 md:w-9 md:h-9 rounded-full ring-2 ring-[#EDE4D8] shadow-sm object-cover" referrerPolicy="no-referrer" />
           </div>
         </div>
       </header>

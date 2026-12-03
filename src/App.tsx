@@ -49,10 +49,21 @@ function AppContent() {
   useEffect(() => {
     if (loading) return;
     const currentId = user?.id || null;
-    if (currentId && profile && currentId !== prevUserId) {
-      setPrevUserId(currentId);
-      setDevStageOverride(false);
-      setStageAndPersist(profile.role === 'teacher' ? 'teacher-upload' : 'student-view');
+    if (currentId && profile) {
+      if (currentId !== prevUserId) {
+        setPrevUserId(currentId);
+        setDevStageOverride(false);
+        setStageAndPersist(profile.role === 'teacher' ? 'teacher-upload' : 'student-view');
+      } else if (!devStageOverride) {
+        if (profile.role === 'teacher' && currentStage === 'student-view') {
+          setStageAndPersist('teacher-upload');
+        } else if (
+          profile.role === 'student' &&
+          (currentStage === 'teacher-upload' || currentStage === 'teacher-review')
+        ) {
+          setStageAndPersist('student-view');
+        }
+      }
     } else if (!currentId) {
       if (prevUserId !== null) {
         setPrevUserId(null);
@@ -167,7 +178,7 @@ function AppContent() {
             <ErrorBoundary key="teacher-upload">
               <TeacherDashboard
                 onGenerate={() => setStageAndPersist('teacher-review')}
-                onPublishDirectly={() => setStageAndPersist('student-view')}
+                onPublishDirectly={() => setStageAndPersist('teacher-upload')}
                 onLogout={handleLogout}
               />
             </ErrorBoundary>
@@ -175,7 +186,7 @@ function AppContent() {
           {currentStage === 'teacher-review' && (
             <ErrorBoundary key="teacher-review">
               <TeacherReview
-                onPublish={() => setStageAndPersist('student-view')}
+                onPublish={() => setStageAndPersist('teacher-upload')}
                 onBack={() => setStageAndPersist('teacher-upload')}
               />
             </ErrorBoundary>

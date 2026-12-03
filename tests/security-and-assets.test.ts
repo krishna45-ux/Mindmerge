@@ -96,6 +96,12 @@ describe('Production Security, Configuration & Asset Budget Checks', () => {
     expect(landing).toContain('Resend Verification Email');
   });
 
+  it('keeps teachers in the teacher workspace after publishing notes', () => {
+    const appTsx = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
+    expect(appTsx).toContain("onPublish={() => setStageAndPersist('teacher-upload')}");
+    expect(appTsx).not.toContain("onPublish={() => setStageAndPersist('student-view')}");
+  });
+
   it('keeps all static assets in public/ at or under 260 KB', () => {
     const publicFiles = collectFiles(path.join(ROOT, 'public'));
     const maxBytes = 260 * 1024;
