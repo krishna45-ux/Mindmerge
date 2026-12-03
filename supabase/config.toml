@@ -1,0 +1,4 @@
+project_id = "mindmerge-ai"
+
+[functions.generate-study-material]
+verify_jwt = true

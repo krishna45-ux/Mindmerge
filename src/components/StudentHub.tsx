@@ -4,7 +4,7 @@ import {
   Bell, Sparkles, BookOpen, HelpCircle, Target, Layers, ChevronRight, 
   CheckCircle2, X, Send, Menu, LogOut, Search, Star, Upload, UploadCloud, 
   Crown, Bot, FileText, ChevronDown, Filter, Sun, Moon, Sunrise, Eye, 
-  ExternalLink, Download 
+  ExternalLink, Download, Coins 
 } from 'lucide-react';
 import { useAppContext, Note, extractJsonArray } from '../context/AppContext';
 import { useFocusTrap } from '../lib/useFocusTrap';
@@ -33,11 +33,12 @@ const SUBJECT_ACCENT: Record<string, string> = {
 };
 
 export default function StudentHub({ onLogout }: StudentHubProps) {
-  const { subjects, notes, rateNote, addNote, updateNote, getAiRating, profile } = useAppContext();
+  const { subjects, notes, rateNote, submitQuizAttempt, addNote, updateNote, generatePdfStudyBundle, profile, user } = useAppContext();
   const [isGeneratingAiContent, setIsGeneratingAiContent] = useState(false);
-  const studentName = profile?.name || 'Rahul Kumar';
+  const studentName = profile?.name || user?.user_metadata?.name || 'Student';
   const studentFirstName = studentName.split(' ')[0];
   const studentAvatar = profile?.avatar || '/avatars/rahul.svg';
+  const studentCoins = profile?.coins ?? 0;
 
   const greeting = getGreeting();
 
@@ -112,7 +113,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
     }
   }, [selectedNote, readNoteIds]);
 
-  const recordQuizCompletion = (score: number, total: number) => {
+  const recordQuizCompletion = async (noteId: string, score: number, total: number) => {
     setQuizStats((prev) => {
       const updated = {
         completed: prev.completed + 1,
@@ -124,6 +125,18 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
       } catch {}
       return updated;
     });
+
+    try {
+      const result = await submitQuizAttempt(noteId, score, total);
+      if (result.coinsAwarded > 0) {
+        showToast(`Quiz complete! +${result.coinsAwarded} coins credited (Balance: ${result.newBalance})`);
+      } else {
+        showToast(`Quiz complete! Score: ${score}/${total}`);
+      }
+    } catch (err: any) {
+      console.error('Failed to record quiz attempt:', err);
+      showToast(err?.message || 'Could not credit quiz coins.');
+    }
   };
 
   const recordCardFlip = () => {
@@ -161,7 +174,6 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
 
   // File Upload State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [pdfData, setPdfData] = useState<string>('');
   const [extractedPdfText, setExtractedPdfText] = useState<string>('');
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
@@ -181,33 +193,22 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
 
     setSelectedFile(file);
     setIsExtracting(true);
-    showToast('Reading PDF...');
+    showToast('Extracting text from PDF...');
 
     try {
       const arrayBuffer = await file.arrayBuffer();
       const text = await extractTextFromPdf(arrayBuffer);
       setExtractedPdfText(text);
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const base64 = (e.target?.result as string) || '';
-        setPdfData(base64);
-        showToast('PDF ready to upload!');
-        setIsExtracting(false);
-      };
-      reader.onerror = () => {
-        showToast('Failed to read PDF file');
-        setIsExtracting(false);
-      };
-      reader.readAsDataURL(file);
-
       if (!uploadTitle.trim()) {
         const nameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
         setUploadTitle(nameWithoutExt);
       }
+      showToast(text.trim() ? 'PDF ready to upload!' : 'No selectable text found in PDF.');
     } catch (err) {
       console.error(err);
       showToast('Error processing PDF file');
+    } finally {
       setIsExtracting(false);
     }
   };
@@ -229,9 +230,8 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
 
   // Chat
   const [chatMessage, setChatMessage] = useState('');
-  const [chatHistory, setChatHistory] = useState<any[]>([]);
+  const [chatHistory, setChatHistory] = useState<Array<{ role: 'user' | 'ai'; content: string }>>([]);
   const [isAiTyping, setIsAiTyping] = useState(false);
-  const [quizAnswer, setQuizAnswer] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   // Auto scroll to bottom of chat
@@ -264,8 +264,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
         }
       ]);
     }
-    setQuizAnswer(null); // Reset active quiz state when note changes
-  }, [selectedNote, studentFirstName]);
+  }, [selectedNote?.id, studentFirstName]);
 
   // Track active tab view
   useEffect(() => {
@@ -288,385 +287,60 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
     if (selectedNote) {
       return ['📝 Summarize Note', '💡 Real-world Analogy', '🧠 Memory Mnemonics', '❓ Quiz Me'];
     }
-    return ['🤖 What is MindMerge AI?', '🧠 Intro to Neural Networks', '🌲 About Binary Trees'];
+    return ['🤖 What is MindMerge AI?', '🧠 Explain Neural Networks', '🌲 Binary Tree Traversals'];
   }, [selectedNote]);
-
-  // Context-aware smart AI responder
-  const getSmartAiResponse = (query: string, note: Note | null): string => {
-    const q = query.toLowerCase().trim();
-
-    // Check if answering an active quiz
-    if (quizAnswer) {
-      const expected = quizAnswer;
-      setQuizAnswer(null); // clear state immediately
-
-      const userAns = q.match(/^[a-d]/)?.[0] || q.match(/\b[a-d]\b/)?.[0] || '';
-      if (userAns.toUpperCase() === expected) {
-        return `🎉 **Spot on! That is absolutely correct.**
-
-Excellent deduction. You've understood the core concepts perfectly! 
-
-What would you like to explore next? Feel free to ask another question or generate a new quiz.`;
-      } else {
-        const explanations: Record<string, string> = {
-          'n1': 'Sigmoid maps outputs to a range of (0, 1), which is ideal for representing binary classification probabilities.',
-          'n2': 'The Learning Rate (represented by Alpha α) controls the step size the optimizer takes along the slope of the loss function.',
-          'n3': 'Precision is the ratio of true positives to total predicted positives (TP / (TP + FP)).',
-          'n4': 'An In-order traversal visits nodes in the sequence: Left-subtree, Root-node, Right-subtree. For a Binary Search Tree (BST), this always yields elements in strictly ascending sorted order.',
-          'n5': 'The Tanh (Hyperbolic Tangent) activation function is zero-centered and maps inputs to the range (-1, 1).',
-        };
-        const activeNoteId = note?.id ?? 'n1';
-        const exp = explanations[activeNoteId] || 'Please review the note structure to see how details match up.';
-        return `❌ **Not quite!**
-
-The correct answer was **${expected}**.
-
-**Explanation:**
-${exp}
-
-Don't worry, failure is the best teacher! Let's try another topic or ask for a real-world analogy to solidify your understanding.`;
-      }
-    }
-
-    // Check pre-configured prompt patterns
-    if (q.includes('summarize note') || q.includes('summarise note')) {
-      if (!note) return 'Please open a study note in the main workspace so I can summarize it for you!';
-      if (note.id === 'n1') {
-        return `### 📝 Study Summary: ${note.title}
-        
-Here are the core takeaways from this note:
-- **Artificial Neural Networks (ANNs)** are model networks inspired by biology that stack weighted input nodes and biases through activation functions.
-- **Perceptrons** act as the basic decision-making unit. Multilayer perceptrons allow complex, non-linear decision boundaries.
-- **Activation Functions** introduce crucial non-linearity. 
-  - *Sigmoid*: (0, 1) range, good for final layer probabilities.
-  - *ReLU*: max(0, x), most common choice to solve gradient issues.
-  - *Tanh*: (-1, 1) range, zero-centered.`;
-      }
-      if (note.id === 'n2') {
-        return `### 📝 Study Summary: ${note.title}
-        
-Core takeaways for Optimization:
-- **Backpropagation**: An elegant application of the **calculus chain rule** to calculate how errors change with respect to each weight, traversing backward from output to input.
-- **Gradient Descent**: An iterative optimizer that steps down the loss curve.
-- **Learning Rate (α)**: Controls step size. Too high causes overshoot; too low takes forever to converge.
-- **Optimizers**: Adam, SGD, and RMSProp help navigate complex multi-dimensional loss landscapes efficiently.`;
-      }
-      if (note.id === 'n3') {
-        return `### 📝 Study Summary: ${note.title}
-        
-Key elements of Supervised learning:
-- **Concept**: Training mapping functions using inputs and pre-labelled target values.
-- **Algorithms**: Core models include Linear & Logistic Regression, Decision Trees, Support Vector Machines (SVM), and k-Nearest Neighbors.
-- **Evaluation**: 
-  - *Accuracy*: Total correct ratio.
-  - *Precision*: True positive ratio over predicted positive.
-  - *Recall*: True positive ratio over actual positive.
-  - *F1*: Harmonic mean of precision and recall.`;
-      }
-      if (note.id === 'n4') {
-        return `### 📝 Study Summary: ${note.title}
-        
-Key tree concepts covered:
-- **Binary Trees**: Hierarchical tree node structures with up to 2 children (left and right).
-- **Depth-First Search (DFS) Traversals**:
-  - *In-order*: Left → Root → Right (returns sorted elements in BSTs).
-  - *Pre-order*: Root → Left → Right (useful to clone a tree).
-  - *Post-order*: Left → Right → Root (useful for deletion).
-- **Breadth-First Search (BFS) Traversal**:
-  - *Level-order*: Explores node levels iteratively using a FIFO Queue.`;
-      }
-      // Fallback summary
-      return `### 📝 Quick Summary: ${note.title}
-
-Here is a summary of the uploaded document:
-- **Focus Topic**: ${subjects.find(s => s.id === note.subjectId)?.name ?? 'General Study'}
-- **Author**: Created by ${note.authorName} (${note.authorRole === 'teacher' ? 'Faculty' : 'Student'}).
-- **Key Concepts**: ${note.keywords.join(', ')}.
-- **Content Overview**:
-  ${note.content.split('\n').slice(0, 4).join('\n')}...`;
-    }
-
-    if (q.includes('real-world analogy') || q.includes('analogy')) {
-      if (!note) return 'Please open a study note in the workspace so I can formulate a customized real-world analogy for you!';
-      if (note.subjectId === 'cs-ai' || note.keywords.includes('neural networks')) {
-        return `💡 **Real-world Analogy: Neural Networks & Backpropagation**
-
-Imagine you are learning to play a song on the piano:
-1. **Feedforward**: You press a series of keys (inputs) with different pressures (weights). The sound comes out.
-2. **Loss Assessment**: A teacher listens and says: *"That note was too loud, and that one was flat!"* (Error calculation).
-3. **Backpropagation**: You trace the mistake back up your fingers. You realize: *"Ah, my pinky finger pressed too hard on key 3, and my index finger was too slow."* (Calculus Chain Rule).
-4. **Gradient Descent**: Next time, you adjust your finger pressures slightly (small step scaled by the **Learning Rate**). 
-5. **Epochs**: You practice the song 100 times until it sounds perfect!`;
-      }
-      if (note.subjectId === 'cs-ml') {
-        return `💡 **Real-world Analogy: Supervised Learning**
-
-Think of **Supervised Learning** like a toddler learning to identify shapes:
-- The parent shows blocks to the child and says *"This is a triangle"*, *"This is a circle"* (these are the **Labels**).
-- The child looks at the attributes — number of sides, sharp corners (these are the **Features**).
-- If the child points to a square and says *"triangle!"*, the parent corrects them: *"No, that has 4 sides, it is a square!"* (Gradient Feedback).
-- Through hundreds of examples, the child builds an internal formula (mapping function) to accurately recognize shapes independently later!`;
-      }
-      if (note.subjectId === 'cs-ds' || note.keywords.includes('binary tree')) {
-        return `💡 **Real-world Analogy: Binary Trees & Traversals**
-
-Think of a **Binary Tree** as a high-security corporate phone directory:
-- The CEO is the **Root Node**.
-- The CEO has two Vice Presidents (Left and Right branches). Each VP has two managers, and so on.
-- **In-order traversal (Left, Root, Right)** is like visiting managers in strict alphabetical order.
-- **Pre-order traversal (Root, Left, Right)** is like passing a memo down the line: the CEO reads it first, then passes it to the left wing, who passes it down, then the right wing.
-- **Post-order traversal (Left, Right, Root)** is like performance reviews: VPs review their managers, then report back to the CEO last.`;
-      }
-      return `💡 **Real-world Analogy**
-
-Think of this topic as a **smart sorting warehouse**:
-- Raw materials enter from one end (Inputs).
-- Sorters classify them into boxes based on distinct labels (Features).
-- Quality checkers verify accuracy (Evaluation) and refine the conveyor belt speed so no items get misplaced!`;
-    }
-
-    if (q.includes('memory mnemonics') || q.includes('mnemonic') || q.includes('mnemonics')) {
-      if (!note) return 'Please open a study note so I can generate tailored mnemonics for you!';
-      if (note.id === 'n1' || note.keywords.includes('activation')) {
-        return `🧠 **Memory Aid: Activation Functions Mnemonic**
-
-To remember the three main activation functions, think of: **"Smart Robots Think"**
-- **S** = **S**igmoid (maps between **0 and 1**; Sigmoid is **S**hape of S)
-- **R** = **R**eLU (max of **0 or x**; Rectifier **R**ejecting negative values)
-- **T** = **T**anh (Two-sided from **-1 to 1**; Tanh is **T**ruly **T**ero-centered)
-
-*Pro-tip:* ReLU is f(x) = max(0, x). It's like a bouncers filter: negative values are stopped, positive values go straight through!`;
-      }
-      if (note.id === 'n2' || note.keywords.includes('gradient')) {
-        return `🧠 **Memory Aid: Optimisation & Descent**
-
-Remember the core parts of Gradient Descent with: **"Lazy Hikers Step Down"**
-- **L** = **L**earning Rate (controls size of **L**eaps or steps)
-- **H** = **H**ill/Loss function (the terrain you are trying to descend)
-- **S** = **S**lope/Gradient (direction pointing towards the steepest ascent; we go **opposite**!)
-- **D** = **D**irection to adjust weights to reach the valley floor (**D**escent)`;
-      }
-      if (note.id === 'n4' || note.keywords.includes('traversal')) {
-        return `🧠 **Memory Aid: Tree Traversals**
-
-Remember where the **Root** node goes during Depth-First Search:
-- **IN-order**: Left ➔ **ROOT** ➔ Right. (The Root is **IN** the middle!)
-- **PRE-order**: **ROOT** ➔ Left ➔ Right. (The Root is **PRE**-fixed / comes first!)
-- **POST-order**: Left ➔ Right ➔ **ROOT**. (The Root is **POST**-fixed / comes last!)`;
-      }
-      return `🧠 **Memory Aid: Study Mnemonic**
-
-Remember the core terms using **"C.A.T.S."**:
-- **C** = **C**oncepts (identify the basic blocks)
-- **A** = **A**nalogies (map it to what you know)
-- **T** = **T**est yourself (quizzes and practice questions)
-- **S** = **S**ummarize (explain it in your own words)`;
-    }
-
-    if (q.includes('quiz me') || q.includes('quiz')) {
-      if (!note) return 'Please open a study note so I can generate a contextual quiz for you!';
-      if (note.id === 'n1') {
-        setQuizAnswer('B');
-        return `❓ **AI Practice Quiz: ${note.title}**
-
-Here is a multiple-choice question from your active note:
-
-*Which activation function outputs values in the range (0, 1), making it highly suitable for final layers in binary classification tasks?*
-
-**A) ReLU**
-**B) Sigmoid**
-**C) Tanh**
-**D) Linear**
-
-*Reply with A, B, C, or D!*`;
-      }
-      if (note.id === 'n2') {
-        setQuizAnswer('C');
-        return `❓ **AI Practice Quiz: ${note.title}**
-
-Here is a multiple-choice question from your active note:
-
-*What parameter regulates the step size taken during each iteration of optimization in Gradient Descent?*
-
-**A) The Loss Value**
-**B) The Chain Rule**
-**C) The Learning Rate (Alpha)**
-**D) The Activation Threshold**
-
-*Reply with A, B, C, or D!*`;
-      }
-      if (note.id === 'n3') {
-        setQuizAnswer('C');
-        return `❓ **AI Practice Quiz: ${note.title}**
-
-Here is a multiple-choice question from your active note:
-
-*Which evaluation metric measures the ratio of true positives to total predicted positives (TP / [TP + FP])?*
-
-**A) Accuracy**
-**B) Recall**
-**C) Precision**
-**D) F1 Score**
-
-*Reply with A, B, C, or D!*`;
-      }
-      if (note.id === 'n4') {
-        setQuizAnswer('C');
-        return `❓ **AI Practice Quiz: ${note.title}**
-
-Here is a multiple-choice question from your active note:
-
-*If you perform an In-order traversal on a Binary Search Tree (BST), what will be the ordering of the output keys?*
-
-**A) Reversed order**
-**B) Random order**
-**C) Sorted ascending order**
-**D) Alternating order**
-
-*Reply with A, B, C, or D!*`;
-      }
-      // Fallback quiz
-      setQuizAnswer('A');
-      return `❓ **AI Practice Quiz: ${note.title}**
-
-Here is a quick question about this topic:
-
-*What is the author role of the creator of this note ("${note.title}")?*
-
-**A) ${note.authorRole === 'teacher' ? 'Teacher/Faculty' : 'Student'}**
-**B) Administrator**
-**C) Guest Guest**
-**D) External Evaluator**
-
-*Reply with A, B, C, or D!*`;
-    }
-
-    // General prompt matching
-    if (q.includes('what is mindmerge ai') || q.includes('mindmerge')) {
-      return `🤖 **What is MindMerge AI?**
-
-MindMerge AI is an AI-powered academic learning repository. 
-- **For Teachers**: It helps consolidate different study notes into unified, comprehensive **"Master Notes"** using Generative AI.
-- **For Students**: It offers a high-fidelity learning experience. You can read consolidated master guides, share your own notes, test your comprehension with interactive quizzes/flashcards, and get answers from this **AI Study Assistant** in real-time!`;
-    }
-
-    if (q.includes('intro to neural networks') || q.includes('neural network')) {
-      return `🧠 **Introduction to Neural Networks**
-
-An **Artificial Neural Network (ANN)** is a set of stacked layers:
-1. **Input Layer**: Receives features (e.g. pixels of an image).
-2. **Hidden Layer(s)**: Processes attributes using nodes that apply weights and biases, passed through non-linear activation functions (like **ReLU** or **Tanh**).
-3. **Output Layer**: Yields a prediction (e.g. "Cat" vs "Dog").
-
-*Tip:* Stacking more hidden layers creates **Deep Learning**, allowing the network to extract abstract high-level patterns automatically!`;
-    }
-
-    if (q.includes('binary trees') || q.includes('binary tree')) {
-      return `🌲 **About Binary Trees**
-
-A **Binary Tree** is a node-based data structure where:
-- Each node has a maximum of **two children** (Left and Right).
-- The top node is the **Root**.
-- Nodes with no children are called **Leaf Nodes**.
-
-*Key Application*: **Binary Search Trees (BST)** maintain sorting, where for any node, all left descendants are smaller, and all right descendants are larger. This allows search, insertion, and deletion in $O(\\log n)$ average time!`;
-    }
-
-    // Keyword matching in custom user inputs
-    if (q.includes('sigmoid') || q.includes('relu') || q.includes('tanh') || q.includes('activation')) {
-      return `🧠 **Deep Dive: Activation Functions**
-
-Activation functions decide if a neuron should fire by transforming inputs to outputs:
-1. **Sigmoid**:
-   - Formula: $\\sigma(x) = \\frac{1}{1 + e^{-x}}$
-   - Range: $(0, 1)$
-   - Good for probabilities, but suffers from **vanishing gradients** for deep layers.
-2. **ReLU (Rectified Linear Unit)**:
-   - Formula: $f(x) = \\max(0, x)$
-   - Range: $[0, \\infty)$
-   - Avoids vanishing gradients and is computationally efficient.
-3. **Tanh (Hyperbolic Tangent)**:
-   - Formula: $\\tanh(x) = \\frac{e^x - e^{-x}}{e^x + e^{-x}}$
-   - Range: $(-1, 1)$
-   - Zero-centered, generally outperforming Sigmoid in hidden layers.`;
-    }
-
-    if (q.includes('backprop') || q.includes('gradient') || q.includes('descent') || q.includes('chain rule')) {
-      return `📈 **Deep Dive: Optimization & Training**
-
-How do models actually *learn*?
-- **Loss Function**: Measures how wrong the prediction is.
-- **Backpropagation**: Calculates how the loss changes when we adjust any weight in the network. It uses the **Calculus Chain Rule** to pass the errors backward from output to inputs.
-- **Gradient Descent**: Subtracts a fraction of the gradient from the weights to step "downhill" towards minimum error:
-  $$W \\leftarrow W - \\alpha \\frac{\\partial L}{\\partial W}$$
-  where $\\alpha$ is the **Learning Rate**.`;
-    }
-
-    if (q.includes('traversal') || q.includes('in-order') || q.includes('pre-order') || q.includes('post-order')) {
-      return `🌲 **Deep Dive: Binary Tree Traversals**
-
-To traverse a binary tree means to visit every node once:
-1. **In-order (Left, Root, Right)**:
-   - *Result on BST*: Elements are printed in sorted ascending order!
-2. **Pre-order (Root, Left, Right)**:
-   - *Result*: Helpful when you want to duplicate or serialize the tree hierarchy.
-3. **Post-order (Left, Right, Root)**:
-   - *Result*: Helpful for bottom-up algorithms, such as calculating node sizes or deleting the tree.`;
-    }
-
-    if (q.includes('supervised')) {
-      return `📊 **Deep Dive: Supervised Learning**
-
-In **Supervised Learning**, a model is given inputs $X$ alongside exact labels $Y$. 
-- The model makes a prediction $\\hat{Y}$.
-- The loss function compares $\\hat{Y}$ to $Y$ and penalizes discrepancies.
-- Key algorithms:
-  - **Linear/Logistic Regression** (predict continuous values / binary classes)
-  - **Decision Trees & Random Forests** (branching criteria)
-  - **Support Vector Machines (SVM)** (finding maximum margin hyperplanes)
-  - **k-Nearest Neighbors (k-NN)** (majority vote of nearest samples)`;
-    }
-
-    // Default response
-    return `🤔 **Interesting question!**
-
-While I don't have a specific pre-compiled answer for that precise phrase, here are some helpful steps to analyze this note:
-1. Review the **Keywords** at the top of the card.
-2. Read the **Core Takeaways** section.
-3. Use the **Quiz Me** chip to test your current understanding!
-
-If you have a general computer science or study question, try asking about **activation functions**, **backpropagation**, **supervised learning**, or **tree traversals**!`;
-  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  /** Real-time AI Study Tutor querying Gemini */
+  /** Real-time AI Study Tutor calling authenticated Edge Function */
   const askAiTutor = async (promptText: string) => {
     setIsAiTyping(true);
-
     try {
+      const subjectName = selectedNote
+        ? subjects.find((s) => s.id === selectedNote.subjectId)?.name || 'General'
+        : undefined;
+
       const contextMaterial = selectedNote
-        ? `Note Title: "${selectedNote.title}"\nSubject: ${subjects.find(s => s.id === selectedNote.subjectId)?.name || 'General'}\nAuthor: ${selectedNote.authorName}\n\nNote Content:\n${selectedNote.content}`
+        ? [
+            `Note Title: "${selectedNote.title}"`,
+            `Subject: ${subjectName}`,
+            `Author: ${selectedNote.authorName} (${selectedNote.authorRole})`,
+            `Keywords: ${selectedNote.keywords.join(', ') || 'None'}`,
+            '',
+            'Note Content:',
+            selectedNote.content,
+            selectedNote.importantQuestions && selectedNote.importantQuestions.length > 0
+              ? `\nImportant Questions Covered:\n${selectedNote.importantQuestions
+                  .map((q, idx) => `${idx + 1}. ${q.question}\n   Answer: ${q.answer}`)
+                  .join('\n')}`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('\n')
         : undefined;
 
       const res = await generateContent({
         prompt: promptText,
         context: contextMaterial,
-        type: 'chat'
+        type: 'chat',
+        noteTitle: selectedNote?.title,
+        subjectName,
+        history: chatHistory.slice(-6),
       });
 
-      if (res && res.content) {
-        setChatHistory((prev) => [...prev, { role: 'ai', content: res.content }]);
-      } else {
-        throw new Error('Empty response from AI server');
-      }
+      setChatHistory((prev) => [...prev, { role: 'ai', content: res.content }]);
     } catch (err: any) {
-      console.warn('Real AI tutor API call failed or in mock mode; using fallback responder:', err);
-      const fallbackResp = getSmartAiResponse(promptText, selectedNote);
-      setChatHistory((prev) => [...prev, { role: 'ai', content: fallbackResp }]);
+      console.error('AI Tutor error:', err);
+      setChatHistory((prev) => [
+        ...prev,
+        {
+          role: 'ai',
+          content: `⚠️ Could not reach the AI Study Tutor: ${err?.message || 'Please check your sign-in session and try again.'}`,
+        },
+      ]);
     } finally {
       setIsAiTyping(false);
     }
@@ -703,98 +377,113 @@ If you have a general computer science or study question, try asking about **act
     askAiTutor(cleanedText);
   };
 
-  /** On-demand AI Quiz generation for the currently selected note */
+  /** Generate AI quiz for the currently selected note */
   const handleGenerateQuizForNote = async (targetNote?: Note) => {
     const noteToUse = targetNote || selectedNote;
     if (!noteToUse || isGeneratingAiContent) return;
     setIsGeneratingAiContent(true);
-    showToast('AI is generating 5 practice questions...');
 
     try {
       const res = await generateContent({
-        prompt: `Generate a 5-question multiple choice quiz with options and a single correct answer based on this study note:\n\nTitle: ${noteToUse.title}\n\n${noteToUse.content}`,
-        type: 'quiz'
+        type: 'quiz',
+        noteTitle: noteToUse.title,
+        subjectName: subjects.find((s) => s.id === noteToUse.subjectId)?.name,
+        prompt: `Generate a 5-question multiple-choice quiz based on "${noteToUse.title}".`,
+        context: noteToUse.content,
       });
-      const parsed = extractJsonArray(res.content, []);
-      if (parsed.length > 0) {
-        await updateNote(noteToUse.id, { quiz: parsed });
-        if (selectedNote && selectedNote.id === noteToUse.id) {
-          setSelectedNote({ ...selectedNote, quiz: parsed });
-        }
-        setQuizIndex(0);
-        setSelectedOpt(null);
-        setQuizScore(0);
-        setIsQuizSubmitted(false);
-        setQuizFinished(false);
-        showToast('Practice Quiz generated successfully!');
-      } else {
-        showToast('Failed to parse generated quiz.');
+      const generated = extractJsonArray<{ question: string; options: string[]; answer: string }>(
+        res.content,
+        []
+      );
+      if (generated.length === 0) {
+        throw new Error('Could not parse generated quiz questions.');
       }
-    } catch (err) {
-      console.error(err);
-      showToast('Could not generate quiz. Check server connection.');
+
+      if (noteToUse.authorId && user?.id && noteToUse.authorId === user.id) {
+        await updateNote(noteToUse.id, { quiz: generated });
+      }
+      if (selectedNote && selectedNote.id === noteToUse.id) {
+        setSelectedNote({ ...selectedNote, quiz: generated });
+      }
+      setQuizIndex(0);
+      setSelectedOpt(null);
+      setQuizScore(0);
+      setIsQuizSubmitted(false);
+      setQuizFinished(false);
+      showToast('Practice Quiz generated!');
+    } catch (err: any) {
+      console.error('Quiz generation error:', err);
+      showToast(err?.message || 'Failed to generate quiz.');
     } finally {
       setIsGeneratingAiContent(false);
     }
   };
 
-  /** On-demand AI Flashcards generation for the currently selected note */
+  /** Generate AI flashcards for the currently selected note */
   const handleGenerateFlashcardsForNote = async (targetNote?: Note) => {
     const noteToUse = targetNote || selectedNote;
     if (!noteToUse || isGeneratingAiContent) return;
     setIsGeneratingAiContent(true);
-    showToast('AI is generating 5 study flashcards...');
 
     try {
       const res = await generateContent({
-        prompt: `Generate a set of 5 concise, high-yield flashcards with "front" (question/term) and "back" (answer/definition) based on this study note:\n\nTitle: ${noteToUse.title}\n\n${noteToUse.content}`,
-        type: 'flashcards'
+        type: 'flashcards',
+        noteTitle: noteToUse.title,
+        subjectName: subjects.find((s) => s.id === noteToUse.subjectId)?.name,
+        prompt: `Generate 5 active-recall flashcards based on "${noteToUse.title}".`,
+        context: noteToUse.content,
       });
-      const parsed = extractJsonArray(res.content, []);
-      if (parsed.length > 0) {
-        await updateNote(noteToUse.id, { flashcards: parsed });
-        if (selectedNote && selectedNote.id === noteToUse.id) {
-          setSelectedNote({ ...selectedNote, flashcards: parsed });
-        }
-        setFlashIndex(0);
-        setIsFlipped(false);
-        showToast('Flashcards generated successfully!');
-      } else {
-        showToast('Failed to parse generated flashcards.');
+      const generated = extractJsonArray<{ front: string; back: string }>(res.content, []);
+      if (generated.length === 0) {
+        throw new Error('Could not parse generated flashcards.');
       }
-    } catch (err) {
-      console.error(err);
-      showToast('Could not generate flashcards. Check server connection.');
+
+      if (noteToUse.authorId && user?.id && noteToUse.authorId === user.id) {
+        await updateNote(noteToUse.id, { flashcards: generated });
+      }
+      if (selectedNote && selectedNote.id === noteToUse.id) {
+        setSelectedNote({ ...selectedNote, flashcards: generated });
+      }
+      setFlashIndex(0);
+      setIsFlipped(false);
+      showToast('Flashcards generated!');
+    } catch (err: any) {
+      console.error('Flashcard generation error:', err);
+      showToast(err?.message || 'Failed to generate flashcards.');
     } finally {
       setIsGeneratingAiContent(false);
     }
   };
 
-  /** On-demand AI Important Questions generation for the currently selected note */
+  /** Generate AI important questions for the currently selected note */
   const handleGenerateQuestionsForNote = async (targetNote?: Note) => {
     const noteToUse = targetNote || selectedNote;
     if (!noteToUse || isGeneratingAiContent) return;
     setIsGeneratingAiContent(true);
-    showToast('AI is generating important questions...');
 
     try {
       const res = await generateContent({
-        prompt: `Generate 3-5 important exam-style questions with detailed conceptual answers based on this study note:\n\nTitle: ${noteToUse.title}\n\n${noteToUse.content}`,
-        type: 'important-questions'
+        type: 'important-questions',
+        noteTitle: noteToUse.title,
+        subjectName: subjects.find((s) => s.id === noteToUse.subjectId)?.name,
+        prompt: `Generate 4 high-yield exam questions and answers for "${noteToUse.title}".`,
+        context: noteToUse.content,
       });
-      const parsed = extractJsonArray(res.content, []);
-      if (parsed.length > 0) {
-        await updateNote(noteToUse.id, { importantQuestions: parsed });
-        if (selectedNote && selectedNote.id === noteToUse.id) {
-          setSelectedNote({ ...selectedNote, importantQuestions: parsed });
-        }
-        showToast('Key questions generated successfully!');
-      } else {
-        showToast('Failed to parse generated questions.');
+      const generated = extractJsonArray<{ question: string; answer: string }>(res.content, []);
+      if (generated.length === 0) {
+        throw new Error('Could not parse generated questions.');
       }
-    } catch (err) {
-      console.error(err);
-      showToast('Could not generate questions. Check server connection.');
+
+      if (noteToUse.authorId && user?.id && noteToUse.authorId === user.id) {
+        await updateNote(noteToUse.id, { importantQuestions: generated });
+      }
+      if (selectedNote && selectedNote.id === noteToUse.id) {
+        setSelectedNote({ ...selectedNote, importantQuestions: generated });
+      }
+      showToast('Key questions generated!');
+    } catch (err: any) {
+      console.error('Question generation error:', err);
+      showToast(err?.message || 'Failed to generate questions.');
     } finally {
       setIsGeneratingAiContent(false);
     }
@@ -836,11 +525,20 @@ If you have a general computer science or study question, try asking about **act
   }, [notes, searchQuery, filterSubject]);
 
   // ─── Handlers ─────────────────────────────────────────────────
-  const handleRateNote = (noteId: string, rating: number) => {
-    rateNote(noteId, rating);
-    setUserRating(rating);
-    trackEvent('student_rate_note', { noteId, rating });
-    showToast(`Rated ${rating} stars — Thank you!`);
+  const handleRateNote = async (noteId: string, rating: number) => {
+    try {
+      const res = await rateNote(noteId, rating);
+      setUserRating(rating);
+      trackEvent('student_rate_note', { noteId, rating });
+      if (res.raterCoinsAwarded > 0) {
+        showToast(`Rated ${rating} stars — +${res.raterCoinsAwarded} coins credited!`);
+      } else {
+        showToast(`Rating updated to ${rating} stars!`);
+      }
+    } catch (err: any) {
+      console.error('Rating error:', err);
+      showToast(err?.message || 'Could not submit rating.');
+    }
   };
 
   const handleStudentUpload = async () => {
@@ -848,89 +546,54 @@ If you have a general computer science or study question, try asking about **act
       showToast('Please enter a note title');
       return;
     }
-
-    let finalContent = extractedPdfText || `Student-contributed note: "${uploadTitle}". This note was shared by a fellow student to help the community.`;
-    let aiRating = getAiRating(); // fallback mock rating
+    if (!selectedFile || !extractedPdfText.trim()) {
+      showToast('Please attach a text-based PDF file');
+      return;
+    }
 
     setIsAnalyzing(true);
-    showToast('AI is analyzing PDF notes...');
-
-    let parsedQuiz: any[] = [];
-    let parsedFlashcards: any[] = [];
-    let parsedQuestions: any[] = [];
+    showToast('AI is generating your note, quiz & flashcards...');
 
     try {
-      try {
-        const aiResponse = await generateContent({
-          prompt: `Analyze the notes from the document titled "${uploadTitle}". Provide a summary/study guide and rate its quality.`,
-          context: finalContent,
-          type: 'pdf-analysis'
-        });
+      const bundle = await generatePdfStudyBundle({
+        title: uploadTitle.trim(),
+        subjectId: uploadSubject,
+        extractedText: extractedPdfText,
+        fileName: selectedFile.name,
+      });
 
-        if (aiResponse && aiResponse.content) {
-          const ratingMatch = aiResponse.content.match(/RATING:\s*([0-5](?:\.\d+)?)/i);
-          if (ratingMatch) {
-            aiRating = parseFloat(ratingMatch[1]);
-          }
-          // Extract note content - remove the RATING line from the end if it's there
-          finalContent = aiResponse.content.replace(/RATING:\s*[0-5](?:\.\d+)?/i, '').trim();
-        }
+      const manualKeywords = uploadKeywords
+        .split(',')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean);
 
-        showToast('Generating practice quiz, flashcards & questions...');
-        const [quizRes, flashRes, qRes] = await Promise.all([
-          generateContent({
-            prompt: `Generate a 5-question multiple-choice quiz based on this content:\n\n${finalContent}`,
-            type: 'quiz'
-          }),
-          generateContent({
-            prompt: `Generate 5 flashcards based on this content:\n\n${finalContent}`,
-            type: 'flashcards'
-          }),
-          generateContent({
-            prompt: `Generate 3-5 important questions with detailed answers based on this content:\n\n${finalContent}`,
-            type: 'important-questions'
-          })
-        ]);
-
-        parsedQuiz = extractJsonArray(quizRes.content, []);
-        parsedFlashcards = extractJsonArray(flashRes.content, []);
-        parsedQuestions = extractJsonArray(qRes.content, []);
-
-      } catch (err) {
-        console.error('AI Analysis/Generation failed, falling back:', err);
-        showToast('AI Analysis failed. Uploading raw content instead.');
-      }
-
-      const uploadResult = await addNote({
-        title: uploadTitle,
-        content: finalContent,
+      await addNote({
+        title: uploadTitle.trim(),
+        content: bundle.studyNote,
         subjectId: uploadSubject,
         authorName: studentName,
         authorRole: 'student',
         authorAvatar: studentAvatar,
         type: 'raw',
-        aiRating,
+        aiRating: bundle.aiRating,
         studentRatings: [],
-        keywords: uploadKeywords.split(',').map((k) => k.trim().toLowerCase()).filter(Boolean),
-        pdfData: pdfData || undefined,
-        pdfName: selectedFile ? selectedFile.name : undefined,
-        pdfFile: selectedFile || undefined,
-        importantQuestions: parsedQuestions,
-        quiz: parsedQuiz,
-        flashcards: parsedFlashcards,
+        keywords: Array.from(new Set([...manualKeywords, ...bundle.keywords])),
+        pdfName: selectedFile.name,
+        pdfFile: selectedFile,
+        importantQuestions: bundle.importantQuestions,
+        quiz: bundle.quiz,
+        flashcards: bundle.flashcards,
       });
-      trackEvent('student_upload_note', { subjectId: uploadSubject, aiRating });
-      if (uploadResult.warning) {
-        showToast(`Saved locally only: ${uploadResult.warning}`);
-      } else {
-        showToast(`Note uploaded! AI rated it ${aiRating.toFixed(1)}/5`);
-      }
+      trackEvent('student_upload_note', { subjectId: uploadSubject, aiRating: bundle.aiRating });
+      showToast(`Note uploaded! AI rated ${bundle.aiRating.toFixed(1)}/5 & coins credited!`);
       setUploadTitle('');
       setUploadKeywords('');
       setSelectedFile(null);
-      setPdfData('');
       setExtractedPdfText('');
       setShowUploadForm(false);
+    } catch (err: any) {
+      console.error('Student upload failed:', err);
+      showToast(err?.message || 'Failed to upload note.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -1034,6 +697,10 @@ If you have a general computer science or study question, try asking about **act
           <h2 className="text-sm font-semibold text-[#6D6056] hidden sm:block">Student Hub</h2>
         </div>
         <div className="flex items-center gap-3 md:gap-5">
+          <div className="flex items-center gap-1.5 bg-[#F5EFE6] border border-[#E5DACB] text-[#2C1A12] px-3 py-1.5 rounded-full text-xs font-bold shadow-xs">
+            <Coins className="w-3.5 h-3.5 text-[#C26D43]" />
+            <span>{studentCoins} COINS</span>
+          </div>
           <button className="relative p-2 text-[#8A7D73] hover:text-[#2C1A12] hover:bg-[#FAF7F2] rounded-full transition-colors">
             <Bell className="w-5 h-5" />
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#C26D43] rounded-full animate-pulse"></span>
@@ -1432,19 +1099,28 @@ If you have a general computer science or study question, try asking about **act
                   {/* Render based on detailTab */}
                   {detailTab === 'content' && (
                     <div className="prose prose-lg md:prose-xl prose-stone max-w-none rounded-[2rem] bg-white p-8 md:p-10 border border-[#EDE4D8] shadow-xs mb-8 text-[#2C1A12]">
-                      {selectedNote.content.split('\n').map((line, i) => {
-                        if (line.startsWith('🏆') || line.startsWith('──')) {
-                          return <h3 key={i} className="font-serif text-xl font-bold text-[#2C1A12] mt-6 mb-3 flex items-center gap-2"><Sparkles className="w-5 h-5 text-[#C26D43]" />{line.replace(/^🏆\s*/, '').replace(/^──\s*/, '')}</h3>;
-                        }
-                        if (line.startsWith('•')) {
-                          return <li key={i} className="text-[#4A3B32] leading-relaxed ml-4 list-disc marker:text-[#C26D43]">{line.replace(/^•\s*/, '')}</li>;
-                        }
-                        if (line.match(/^\d+\./)) {
-                          return <h3 key={i} className="font-serif text-xl font-bold text-[#2C1A12] mt-8 mb-3 flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-[#F5EFE6] text-[#684736] border border-[#EDE4D8] flex items-center justify-center text-sm font-bold shadow-xs">{line.match(/^\d+/)?.[0]}</div>{line.replace(/^\d+\.\s*/, '')}</h3>;
-                        }
-                        if (line.trim() === '') return <br key={i} />;
-                        return <p key={i} className="text-[#4A3B32] leading-relaxed mb-2">{line}</p>;
-                      })}
+                      {/\uFFFD{3,}/.test(selectedNote.content) ? (
+                        <div className="p-5 rounded-2xl bg-[#FAF7F2] border border-[#EDE4D8] text-[#6D6056]">
+                          <p className="font-bold text-[#2C1A12] mb-1">Extracted preview unavailable for this older upload</p>
+                          <p className="text-sm">
+                            This PDF was uploaded before local PDF text extraction was enabled. Use <strong>Preview PDF</strong> or <strong>Download PDF</strong> above to view the original document, or re-upload the PDF to regenerate a clean Study Guide.
+                          </p>
+                        </div>
+                      ) : (
+                        selectedNote.content.split('\n').map((line, i) => {
+                          if (line.startsWith('🏆') || line.startsWith('──')) {
+                            return <h3 key={i} className="font-serif text-xl font-bold text-[#2C1A12] mt-6 mb-3 flex items-center gap-2"><Sparkles className="w-5 h-5 text-[#C26D43]" />{line.replace(/^🏆\s*/, '').replace(/^──\s*/, '')}</h3>;
+                          }
+                          if (line.startsWith('•')) {
+                            return <li key={i} className="text-[#4A3B32] leading-relaxed ml-4 list-disc marker:text-[#C26D43]">{line.replace(/^•\s*/, '')}</li>;
+                          }
+                          if (line.match(/^\d+\./)) {
+                            return <h3 key={i} className="font-serif text-xl font-bold text-[#2C1A12] mt-8 mb-3 flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-[#F5EFE6] text-[#684736] border border-[#EDE4D8] flex items-center justify-center text-sm font-bold shadow-xs">{line.match(/^\d+/)?.[0]}</div>{line.replace(/^\d+\.\s*/, '')}</h3>;
+                          }
+                          if (line.trim() === '') return <br key={i} />;
+                          return <p key={i} className="text-[#4A3B32] leading-relaxed mb-2">{line}</p>;
+                        })
+                      )}
                     </div>
                   )}
 
@@ -1547,7 +1223,7 @@ If you have a general computer science or study question, try asking about **act
                                 {!isQuizSubmitted ? (
                                   <button onClick={() => { if (selectedOpt === null) { showToast('Please select an option first'); return; } const correctText = selectedNote.quiz[quizIndex].answer; const chosenText = selectedNote.quiz[quizIndex].options[selectedOpt]; if (chosenText === correctText) setQuizScore(prev => prev + 1); setIsQuizSubmitted(true); }} className="bg-[#C26D43] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#A85832] transition-colors shadow-xs cursor-pointer">Submit Answer</button>
                                 ) : (
-                                  <button onClick={() => { if (quizIndex + 1 < selectedNote.quiz.length) { setQuizIndex(prev => prev + 1); setSelectedOpt(null); setIsQuizSubmitted(false); } else { setQuizFinished(true); recordQuizCompletion(quizScore, selectedNote.quiz.length); } }} className="flex items-center gap-2 bg-[#684736] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#5A3C2D] transition-colors cursor-pointer">
+                                  <button onClick={() => { if (quizIndex + 1 < selectedNote.quiz.length) { setQuizIndex(prev => prev + 1); setSelectedOpt(null); setIsQuizSubmitted(false); } else { setQuizFinished(true); recordQuizCompletion(selectedNote.id, quizScore, selectedNote.quiz.length); } }} className="flex items-center gap-2 bg-[#684736] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#5A3C2D] transition-colors cursor-pointer">
                                     {quizIndex + 1 < selectedNote.quiz.length ? 'Next Question' : 'Finish Quiz'} <ChevronRight className="w-5 h-5" />
                                   </button>
                                 )}
@@ -1729,7 +1405,7 @@ If you have a general computer science or study question, try asking about **act
                         </div>
                         <button
                           type="button"
-                          onClick={() => { setSelectedFile(null); setPdfData(''); setExtractedPdfText(''); }}
+                          onClick={() => { setSelectedFile(null); setExtractedPdfText(''); }}
                           className="p-2 hover:bg-[#EDE4D8] rounded-lg text-[#8A7D73] hover:text-[#2C1A12] transition-colors cursor-pointer"
                         >
                           <X className="w-5 h-5" />
@@ -1865,7 +1541,7 @@ If you have a general computer science or study question, try asking about **act
                                 {!isQuizSubmitted ? (
                                   <button onClick={() => { if (selectedOpt === null) { showToast('Please select an option first'); return; } const correctText = selectedNote.quiz[quizIndex].answer; const chosenText = selectedNote.quiz[quizIndex].options[selectedOpt]; if (chosenText === correctText) setQuizScore(prev => prev + 1); setIsQuizSubmitted(true); }} className="bg-[#C26D43] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#A85832] transition-colors shadow-xs cursor-pointer">Submit Answer</button>
                                 ) : (
-                                  <button onClick={() => { if (quizIndex + 1 < selectedNote.quiz.length) { setQuizIndex(prev => prev + 1); setSelectedOpt(null); setIsQuizSubmitted(false); } else { setQuizFinished(true); recordQuizCompletion(quizScore, selectedNote.quiz.length); } }} className="flex items-center gap-2 bg-[#684736] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#5A3C2D] transition-colors cursor-pointer">
+                                  <button onClick={() => { if (quizIndex + 1 < selectedNote.quiz.length) { setQuizIndex(prev => prev + 1); setSelectedOpt(null); setIsQuizSubmitted(false); } else { setQuizFinished(true); recordQuizCompletion(selectedNote.id, quizScore, selectedNote.quiz.length); } }} className="flex items-center gap-2 bg-[#684736] text-white px-6 py-3 rounded-xl font-bold hover:bg-[#5A3C2D] transition-colors cursor-pointer">
                                     {quizIndex + 1 < selectedNote.quiz.length ? 'Next Question' : 'Finish Quiz'} <ChevronRight className="w-5 h-5" />
                                   </button>
                                 )}

@@ -70,7 +70,14 @@ const FAQS = [
 ];
 
 export default function LandingPage({ onSelectRole }: LandingPageProps) {
-  const { login, signup } = useAppContext();
+  const {
+    login,
+    signup,
+    resendVerificationEmail,
+    signInWithGoogle,
+    authNotice,
+    clearAuthNotice,
+  } = useAppContext();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [modalRole, setModalRole] = useState<'teacher' | 'student'>('student');
@@ -89,6 +96,11 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+  const [showResendOnLogin, setShowResendOnLogin] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -109,8 +121,22 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
     setEmail('');
     setPassword('');
     setError(null);
+    setInfoMessage(null);
+    setPendingVerificationEmail(null);
+    setShowResendOnLogin(false);
+    setResendLoading(false);
+    setGoogleLoading(false);
     setAuthLoading(false);
+    clearAuthNotice();
   };
+
+  useEffect(() => {
+    if (authNotice) {
+      setError(authNotice);
+      setAuthMode('login');
+      setShowAuthModal(true);
+    }
+  }, [authNotice]);
 
   const handleRoleClick = (role: 'teacher' | 'student') => {
     resetForm();
@@ -130,14 +156,21 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInfoMessage(null);
+    setShowResendOnLogin(false);
+    clearAuthNotice();
     setAuthLoading(true);
 
     try {
       if (authMode === 'login') {
         const { error: err, role } = await login(email, password);
         if (err) {
-          setError(err.message || 'Invalid login credentials');
-          trackEvent('login_failed', { error: err.message || 'Invalid credentials' });
+          const msg = err.message || 'Invalid login credentials';
+          setError(msg);
+          if (/email not confirmed|confirm your email/i.test(msg)) {
+            setShowResendOnLogin(true);
+          }
+          trackEvent('login_failed', { error: msg });
         } else {
           const targetRole = role || modalRole;
           setShowAuthModal(false);
@@ -145,10 +178,14 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
           onSelectRole(targetRole);
         }
       } else {
-        const { error: err } = await signup(email, password, name, modalRole);
+        const { error: err, needsEmailConfirmation } = await signup(email, password, name, modalRole);
         if (err) {
           setError(err.message || 'Failed to create account');
           trackEvent('sign_up_failed', { role: modalRole, error: err.message || 'Signup failed' });
+        } else if (needsEmailConfirmation) {
+          setPendingVerificationEmail(email.trim());
+          setInfoMessage(`We sent a verification link to ${email.trim()}. Click it to activate your account.`);
+          trackEvent('sign_up_pending_confirmation', { role: modalRole });
         } else {
           setShowAuthModal(false);
           trackEvent('sign_up_success', { role: modalRole });
@@ -161,6 +198,45 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
       trackEvent('auth_error', { mode: authMode, role: modalRole, error: errMsg });
     } finally {
       setAuthLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const targetEmail = (pendingVerificationEmail || email).trim();
+    if (!targetEmail) {
+      setError('Enter your email address first so we can resend the verification link.');
+      return;
+    }
+    setResendLoading(true);
+    setError(null);
+    try {
+      const { error: resendErr } = await resendVerificationEmail(targetEmail);
+      if (resendErr) {
+        setError(resendErr.message || 'Could not resend verification email.');
+      } else {
+        setInfoMessage(`Verification email resent to ${targetEmail}. Please check your inbox and spam folder.`);
+      }
+    } finally {
+      setResendLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    setInfoMessage(null);
+    clearAuthNotice();
+    setGoogleLoading(true);
+    try {
+      const preferredRole = authMode === 'signup' ? modalRole : undefined;
+      trackEvent('google_oauth_start', { mode: authMode, role: preferredRole || 'unspecified' });
+      const { error: oauthErr } = await signInWithGoogle(preferredRole);
+      if (oauthErr) {
+        setError(oauthErr.message || 'Google sign-in could not be started.');
+        setGoogleLoading(false);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Google sign-in failed.');
+      setGoogleLoading(false);
     }
   };
 
@@ -1139,114 +1215,229 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                 </p>
               </div>
 
-              {/* Role Toggle for Signup */}
-              {authMode === 'signup' && (
-                <div className="flex p-1 bg-[#FAF7F2] border border-[#EAE0D3] rounded-xl mb-5">
-                  <button
-                    type="button"
-                    onClick={() => setModalRole('teacher')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all ${modalRole === 'teacher'
-                        ? 'bg-[#2C1A12] text-white shadow-sm'
-                        : 'text-[#6D6056] hover:text-[#2C1A12]'
-                      }`}
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Teacher
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModalRole('student')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all ${modalRole === 'student'
-                        ? 'bg-[#2C1A12] text-white shadow-sm'
-                        : 'text-[#6D6056] hover:text-[#2C1A12]'
-                      }`}
-                  >
-                    <GraduationCap className="w-3.5 h-3.5" />
-                    Student
-                  </button>
-                </div>
-              )}
-
-              <form onSubmit={handleAuthSubmit} className="space-y-4">
-                {authMode === 'signup' && (
-                  <div>
-                    <label className="block text-xs font-semibold text-[#2C1A12] mb-1.5">Full Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Ananya Sharma"
-                      className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
-                    />
+              {pendingVerificationEmail ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-2">
+                    <div className="flex items-center gap-2 font-bold text-sm">
+                      <Mail className="w-4 h-4 text-emerald-700" />
+                      <span>Verify your email address</span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-emerald-800">
+                      {infoMessage ||
+                        `We sent a verification link to ${pendingVerificationEmail}. Click the link in your inbox to activate your MindMerge AI account.`}
+                    </p>
                   </div>
-                )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#2C1A12] mb-1.5">Email Address</label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@institution.edu"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
-                  />
+                  {error && (
+                    <p className="text-xs text-red-600 bg-red-50 p-2.5 rounded-xl border border-red-200">
+                      {error}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resendLoading}
+                    className="w-full py-2.5 px-4 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] hover:bg-[#F5EFE6] text-[#2C1A12] text-xs font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    {resendLoading && (
+                      <div className="w-3.5 h-3.5 border-2 border-[#2C1A12] border-t-transparent rounded-full animate-spin" />
+                    )}
+                    <span>Resend Verification Email</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingVerificationEmail(null);
+                      setAuthMode('login');
+                      setError(null);
+                    }}
+                    className="w-full py-3 bg-[#2C1A12] hover:bg-[#3E261B] text-white text-sm font-semibold rounded-xl shadow-md transition-all cursor-pointer"
+                  >
+                    Back to Sign In
+                  </button>
                 </div>
+              ) : (
+                <>
+                  {/* Role Toggle for Signup */}
+                  {authMode === 'signup' && (
+                    <div className="flex p-1 bg-[#FAF7F2] border border-[#EAE0D3] rounded-xl mb-5">
+                      <button
+                        type="button"
+                        onClick={() => setModalRole('teacher')}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all ${modalRole === 'teacher'
+                            ? 'bg-[#2C1A12] text-white shadow-sm'
+                            : 'text-[#6D6056] hover:text-[#2C1A12]'
+                          }`}
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        Teacher
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setModalRole('student')}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all ${modalRole === 'student'
+                            ? 'bg-[#2C1A12] text-white shadow-sm'
+                            : 'text-[#6D6056] hover:text-[#2C1A12]'
+                          }`}
+                      >
+                        <GraduationCap className="w-3.5 h-3.5" />
+                        Student
+                      </button>
+                    </div>
+                  )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#2C1A12] mb-1.5">Password</label>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
-                  />
-                </div>
+                  {/* Google OAuth Button */}
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={googleLoading || authLoading}
+                    className="w-full py-2.5 px-4 rounded-xl border border-[#EDE4D8] bg-white hover:bg-[#FAF7F2] text-[#2C1A12] text-sm font-semibold shadow-xs transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                  >
+                    {googleLoading ? (
+                      <div className="w-4 h-4 border-2 border-[#2C1A12] border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        />
+                      </svg>
+                    )}
+                    <span>Continue with Google</span>
+                  </button>
 
-                {error && (
-                  <p className="text-xs text-red-600 bg-red-50 p-2.5 rounded-xl border border-red-200">
-                    {error}
-                  </p>
-                )}
+                  <div className="relative my-4">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-[#EDE4D8]" />
+                    </div>
+                    <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+                      <span className="bg-white px-2.5 text-[#8A7D73] font-semibold">
+                        or continue with email
+                      </span>
+                    </div>
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full py-3 bg-[#2C1A12] hover:bg-[#3E261B] text-white text-sm font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
-                >
-                  {authLoading && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                  <span>{authMode === 'login' ? 'Sign In' : 'Create Account'}</span>
-                </button>
-              </form>
+                  <form onSubmit={handleAuthSubmit} className="space-y-4">
+                    {authMode === 'signup' && (
+                      <div>
+                        <label className="block text-xs font-semibold text-[#2C1A12] mb-1.5">Full Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="e.g. Ananya Sharma"
+                          className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
+                        />
+                      </div>
+                    )}
 
-              <div className="mt-5 text-center text-xs text-[#7A6E65]">
-                {authMode === 'login' ? (
-                  <p>
-                    Don't have an account?{' '}
+                    <div>
+                      <label className="block text-xs font-semibold text-[#2C1A12] mb-1.5">Email Address</label>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@institution.edu"
+                        className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-[#2C1A12] mb-1.5">Password</label>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
+                      />
+                    </div>
+
+                    {infoMessage && (
+                      <p className="text-xs text-emerald-800 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                        {infoMessage}
+                      </p>
+                    )}
+
+                    {error && (
+                      <div className="text-xs text-red-600 bg-red-50 p-2.5 rounded-xl border border-red-200 space-y-1.5">
+                        <p>{error}</p>
+                        {showResendOnLogin && (
+                          <button
+                            type="button"
+                            onClick={handleResendVerification}
+                            disabled={resendLoading}
+                            className="font-bold text-[#C26D43] hover:underline cursor-pointer"
+                          >
+                            {resendLoading ? 'Sending...' : 'Resend verification email'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
                     <button
-                      type="button"
-                      onClick={() => setAuthMode('signup')}
-                      className="font-bold text-[#C26D43] hover:underline"
+                      type="submit"
+                      disabled={authLoading || googleLoading}
+                      className="w-full py-3 bg-[#2C1A12] hover:bg-[#3E261B] text-white text-sm font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
                     >
-                      Sign up for free
+                      {authLoading && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+                      <span>{authMode === 'login' ? 'Sign In' : 'Create Account'}</span>
                     </button>
-                  </p>
-                ) : (
-                  <p>
-                    Already have an account?{' '}
-                    <button
-                      type="button"
-                      onClick={() => setAuthMode('login')}
-                      className="font-bold text-[#C26D43] hover:underline"
-                    >
-                      Sign in
-                    </button>
-                  </p>
-                )}
-              </div>
+                  </form>
+
+                  <div className="mt-5 text-center text-xs text-[#7A6E65]">
+                    {authMode === 'login' ? (
+                      <p>
+                        Don't have an account?{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAuthMode('signup');
+                            setError(null);
+                            setInfoMessage(null);
+                          }}
+                          className="font-bold text-[#C26D43] hover:underline"
+                        >
+                          Sign up for free
+                        </button>
+                      </p>
+                    ) : (
+                      <p>
+                        Already have an account?{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAuthMode('login');
+                            setError(null);
+                            setInfoMessage(null);
+                          }}
+                          className="font-bold text-[#C26D43] hover:underline"
+                        >
+                          Sign in
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
             </motion.div>
           </div>
         )}

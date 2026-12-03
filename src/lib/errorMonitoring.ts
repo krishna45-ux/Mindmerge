@@ -16,8 +16,7 @@ export interface ErrorPayload {
 }
 
 /**
- * Logs a client-side error to the console, sends it to analytics,
- * and POSTs it to the Express backend logging endpoint.
+ * Logs a client-side error to the console and sends it to analytics.
  */
 export async function logClientError(error: Error | any, componentStack?: string) {
   const payload: ErrorPayload = {
@@ -30,7 +29,6 @@ export async function logClientError(error: Error | any, componentStack?: string
     timestamp: new Date().toISOString(),
   };
 
-  // 1. Log to console in development
   if (import.meta.env.DEV) {
     console.group('🚨 [Client Error Caught]');
     console.error('Error Details:', error);
@@ -40,28 +38,8 @@ export async function logClientError(error: Error | any, componentStack?: string
     console.groupEnd();
   }
 
-  // 2. Track event in Analytics
   trackEvent('client_error', {
     errorName: payload.name,
     errorMessage: payload.message,
   });
-
-  // 3. POST to Express backend log-error endpoint
-  try {
-    const response = await fetch('/api/log-error', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      console.warn(`🚨 [Error Tracker] Backend returned status ${response.status} when logging error.`);
-    }
-  } catch (err) {
-    // Fail silently to prevent infinite loops of error reporting
-    if (import.meta.env.DEV) {
-      console.error('🚨 [Error Tracker] Failed to send error to backend:', err);
-    }
-  }
 }

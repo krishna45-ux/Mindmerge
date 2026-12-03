@@ -27,14 +27,14 @@ jobs:
       - name: Run Typecheck
         run: npm run lint
 
+      - name: Run Security and Asset Tests
+        run: npm test
+
       - name: Run Production Build
         run: npm run build
         env:
           # Ensure code is built in production mode
           NODE_ENV: production
-          # Supabase vars are injected as build-time args for Vite if needed
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
 
       - name: Archive Production Build Artifacts
         uses: actions/upload-artifact@v4

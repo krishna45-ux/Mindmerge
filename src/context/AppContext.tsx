@@ -1,40 +1,35 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { 
-  supabase, 
-  mockDb, 
-  DEFAULT_NOTES, 
-  DEFAULT_PROFILES, 
-  generateUuid,
-  fetchNotesWithFallback, 
-  insertNoteWithFallback, 
-  updateNoteWithFallback, 
-  updateProfileWithFallback,
-  uploadNotePdfWithFallback
+import {
+  assertSupabase,
+  isSupabaseConfigured,
+  supabase,
+  uploadNotePdf,
 } from '../lib/supabase';
-import { generateContent } from '../lib/api';
+import { generateContent, type PdfStudyBundle } from '../lib/api';
 
 // ─── Types ──────────────────────────────────────────────────────
 export interface Subject {
   id: string;
   name: string;
-  icon: string; // emoji
+  icon: string;
 }
 
 export interface Note {
   id: string;
+  authorId?: string;
   title: string;
   content: string;
   subjectId: string;
   authorName: string;
   authorRole: 'teacher' | 'student';
   authorAvatar: string;
-  type: 'raw' | 'master'; // raw = individual upload, master = AI-merged
-  aiRating: number; // 1-5, assigned by "AI" on upload
-  studentRatings: number[]; // array of individual ratings from students
+  type: 'raw' | 'master';
+  aiRating: number;
+  studentRatings: number[];
   keywords: string[];
-  createdAt: string; // ISO date
-  pdfData?: string; // Base64 data URL of the PDF
-  pdfName?: string; // Filename of the PDF
+  createdAt: string;
+  pdfData?: string;
+  pdfName?: string;
   importantQuestions?: { question: string; answer: string }[];
   quiz?: { question: string; options: string[]; answer: string }[];
   flashcards?: { front: string; back: string }[];
@@ -47,7 +42,36 @@ export interface TeacherProfile {
   uploadCount: number;
 }
 
-// ─── Mock subjects ──────────────────────────────────────────────
+export interface AddNoteResult {
+  note: Note;
+  savedRemotely: boolean;
+  pdfUploadedToStorage: boolean;
+  warning?: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  avatar: string;
+  role: 'teacher' | 'student';
+  role_selected: boolean;
+  coins: number;
+  upload_count: number;
+}
+
+export interface QuizAttemptResult {
+  coinsAwarded: number;
+  newBalance: number;
+}
+
+export interface RateNoteResult {
+  raterCoinsAwarded: number;
+  authorCoinsDelta: number;
+  newBalance: number;
+}
+
+// ─── Subjects ───────────────────────────────────────────────────
 const SUBJECTS: Subject[] = [
   { id: 'cs-ai', name: 'Artificial Intelligence', icon: '🤖' },
   { id: 'cs-ml', name: 'Machine Learning', icon: '🧠' },
@@ -56,84 +80,73 @@ const SUBJECTS: Subject[] = [
   { id: 'phy-qm', name: 'Quantum Mechanics', icon: '⚛️' },
 ];
 
-// Helper to map DB representation to frontend model
-const mapNoteFromDb = (dbNote: any): Note => ({
-  id: dbNote.id,
-  title: dbNote.title,
-  content: dbNote.content,
-  subjectId: dbNote.subject_id,
-  authorName: dbNote.author_name,
-  authorRole: dbNote.author_role,
-  authorAvatar: dbNote.author_avatar,
-  type: dbNote.type,
-  aiRating: dbNote.ai_rating,
-  studentRatings: dbNote.student_ratings || [],
-  keywords: dbNote.keywords || [],
-  createdAt: dbNote.created_at || dbNote.createdAt || new Date().toISOString(),
-  pdfData: dbNote.pdf_data || undefined,
-  pdfName: dbNote.pdf_name || undefined,
-  importantQuestions: dbNote.important_questions || [],
-  quiz: dbNote.quiz || [],
-  flashcards: dbNote.flashcards || [],
-});
+function mapNoteFromDb(dbNote: any): Note {
+  return {
+    id: dbNote.id,
+    authorId: dbNote.author_id || undefined,
+    title: dbNote.title,
+    content: dbNote.content,
+    subjectId: dbNote.subject_id,
+    authorName: dbNote.author_name,
+    authorRole: dbNote.author_role,
+    authorAvatar: dbNote.author_avatar || '',
+    type: dbNote.type,
+    aiRating: Number(dbNote.ai_rating ?? 0),
+    studentRatings: Array.isArray(dbNote.student_ratings) ? dbNote.student_ratings : [],
+    keywords: Array.isArray(dbNote.keywords) ? dbNote.keywords : [],
+    createdAt: dbNote.created_at || new Date().toISOString(),
+    pdfData: dbNote.pdf_data || undefined,
+    pdfName: dbNote.pdf_name || undefined,
+    importantQuestions: Array.isArray(dbNote.important_questions) ? dbNote.important_questions : [],
+    quiz: Array.isArray(dbNote.quiz) ? dbNote.quiz : [],
+    flashcards: Array.isArray(dbNote.flashcards) ? dbNote.flashcards : [],
+  };
+}
 
-const mapNoteToDb = (note: Partial<Note>) => {
-  const dbNote: any = {};
-  if (note.id !== undefined) dbNote.id = note.id;
-  if (note.title !== undefined) dbNote.title = note.title;
-  if (note.content !== undefined) dbNote.content = note.content;
-  if (note.subjectId !== undefined) dbNote.subject_id = note.subjectId;
-  if (note.authorName !== undefined) dbNote.author_name = note.authorName;
-  if (note.authorRole !== undefined) dbNote.author_role = note.authorRole;
-  if (note.authorAvatar !== undefined) dbNote.author_avatar = note.authorAvatar;
-  if (note.type !== undefined) dbNote.type = note.type;
-  if (note.aiRating !== undefined) dbNote.ai_rating = note.aiRating;
-  if (note.studentRatings !== undefined) dbNote.student_ratings = note.studentRatings;
-  if (note.keywords !== undefined) dbNote.keywords = note.keywords;
-  if (note.createdAt !== undefined) dbNote.created_at = note.createdAt;
-  if (note.pdfData !== undefined) dbNote.pdf_data = note.pdfData;
-  if (note.pdfName !== undefined) dbNote.pdf_name = note.pdfName;
-  if (note.importantQuestions !== undefined) dbNote.important_questions = note.importantQuestions;
-  if (note.quiz !== undefined) dbNote.quiz = note.quiz;
-  if (note.flashcards !== undefined) dbNote.flashcards = note.flashcards;
-  return dbNote;
-};
+export function extractJsonObject<T>(text: string): T | null {
+  try {
+    let clean = text.trim();
+    if (clean.startsWith('```')) {
+      const firstNewLine = clean.indexOf('\n');
+      if (firstNewLine !== -1) clean = clean.substring(firstNewLine + 1);
+      if (clean.endsWith('```')) clean = clean.substring(0, clean.length - 3).trim();
+    }
+    if (clean.startsWith('json')) clean = clean.substring(4).trim();
+    return JSON.parse(clean) as T;
+  } catch {
+    try {
+      const start = text.indexOf('{');
+      const end = text.lastIndexOf('}');
+      if (start !== -1 && end > start) {
+        return JSON.parse(text.substring(start, end + 1)) as T;
+      }
+    } catch {}
+    return null;
+  }
+}
 
 export function extractJsonArray<T>(text: string, fallback: T[]): T[] {
   try {
     let clean = text.trim();
     if (clean.startsWith('```')) {
       const firstNewLine = clean.indexOf('\n');
-      if (firstNewLine !== -1) {
-        clean = clean.substring(firstNewLine + 1);
-      }
-      if (clean.endsWith('```')) {
-        clean = clean.substring(0, clean.length - 3).trim();
-      }
+      if (firstNewLine !== -1) clean = clean.substring(firstNewLine + 1);
+      if (clean.endsWith('```')) clean = clean.substring(0, clean.length - 3).trim();
     }
-    if (clean.startsWith('json')) {
-      clean = clean.substring(4).trim();
-    }
-    return JSON.parse(clean) as T[];
-  } catch (e) {
-    console.warn("Failed to parse JSON directly:", e);
+    if (clean.startsWith('json')) clean = clean.substring(4).trim();
+    const parsed = JSON.parse(clean);
+    return Array.isArray(parsed) ? (parsed as T[]) : fallback;
+  } catch {
     try {
       const start = text.indexOf('[');
       const end = text.lastIndexOf(']');
-      if (start !== -1 && end !== -1 && end > start) {
-        return JSON.parse(text.substring(start, end + 1)) as T[];
+      if (start !== -1 && end > start) {
+        const parsed = JSON.parse(text.substring(start, end + 1));
+        return Array.isArray(parsed) ? (parsed as T[]) : fallback;
       }
-    } catch (innerErr) {
-      console.error("Bracket parser also failed:", innerErr);
-    }
+    } catch {}
     return fallback;
   }
-}
-
-export interface AddNoteResult {
-  savedRemotely: boolean;
-  pdfUploadedToStorage: boolean;
-  warning?: string;
 }
 
 // ─── Context value shape ────────────────────────────────────────
@@ -141,641 +154,735 @@ interface AppContextValue {
   subjects: Subject[];
   notes: Note[];
   user: any;
-  profile: any;
+  profile: UserProfile | null;
   loading: boolean;
+  isConfigured: boolean;
   teacher: TeacherProfile;
   currentDraftNote: Note | null;
   setCurrentDraftNote: React.Dispatch<React.SetStateAction<Note | null>>;
   publishDraftNote: (draft: Note) => Promise<Note>;
   addNote: (note: Omit<Note, 'id' | 'createdAt'> & { pdfFile?: File }) => Promise<AddNoteResult>;
   updateNote: (noteId: string, updates: Partial<Note>) => Promise<void>;
-  updateUserProfile: (updates: { name?: string; email?: string; avatar?: string; role?: string }) => Promise<void>;
-  rateNote: (noteId: string, rating: number) => Promise<void>;
-  addCoins: (amount: number) => Promise<void>;
+  updateUserProfile: (updates: { name?: string; email?: string; avatar?: string }) => Promise<void>;
+  rateNote: (noteId: string, rating: number) => Promise<RateNoteResult>;
+  submitQuizAttempt: (noteId: string, score: number, total: number) => Promise<QuizAttemptResult>;
+  refreshProfile: () => Promise<void>;
+  refreshNotes: () => Promise<void>;
+  generatePdfStudyBundle: (params: {
+    title: string;
+    subjectId: string;
+    extractedText: string;
+    fileName?: string;
+  }) => Promise<PdfStudyBundle>;
   generateMasterNote: (subjectId: string) => Promise<Note>;
-  getAiRating: () => number;
   login: (email: string, password: string) => Promise<{ error: any; role?: 'teacher' | 'student' }>;
-  signup: (email: string, password: string, name: string, role: 'teacher' | 'student') => Promise<{ error: any }>;
+  signup: (
+    email: string,
+    password: string,
+    name: string,
+    role: 'teacher' | 'student'
+  ) => Promise<{ error: any; needsEmailConfirmation?: boolean }>;
+  resendVerificationEmail: (email: string) => Promise<{ error: any }>;
+  signInWithGoogle: (preferredRole?: 'teacher' | 'student') => Promise<{ error: any }>;
+  completeOAuthOnboarding: (role: 'teacher' | 'student') => Promise<void>;
+  authNotice: string | null;
+  clearAuthNotice: () => void;
   logout: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const OAUTH_PENDING_ROLE_KEY = 'mindmerge_pending_oauth_role';
+
 // ─── Provider ───────────────────────────────────────────────────
 export function AppContextProvider({ children }: { children: React.ReactNode }) {
-  // Initialize notes from local storage / default seeded notes immediately
-  const [notes, setNotes] = useState<Note[]>(() => {
-    try {
-      const stored = mockDb.notes;
-      if (stored && Array.isArray(stored) && stored.length > 0) {
-        return stored.map(mapNoteFromDb);
-      }
-    } catch (e) {
-      console.warn('Failed to read local notes cache:', e);
-    }
-    return DEFAULT_NOTES.map(mapNoteFromDb);
-  });
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [currentDraftNote, setCurrentDraftNote] = useState<Note | null>(null);
+  const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
-  // Persist and restore active draft note across page refreshes
-  const [currentDraftNote, setCurrentDraftNote] = useState<Note | null>(() => {
-    try {
-      const saved = localStorage.getItem('mindmerge_current_draft_note');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
+  const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
+
+  const fetchProfileById = useCallback(async (authUser: any): Promise<UserProfile | null> => {
+    if (!supabase || !authUser?.id) return null;
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', authUser.id)
+      .maybeSingle();
+
+    if (data) {
+      return data as UserProfile;
+    }
+
+    if (error) {
+      console.warn('Profile fetch error:', error.message);
+    }
+
+    // Fallback insert if auth trigger has not materialized yet
+    const role: 'teacher' | 'student' =
+      authUser.user_metadata?.role === 'teacher' ? 'teacher' : 'student';
+    const hasExplicitRole =
+      authUser.user_metadata?.role === 'teacher' ||
+      authUser.user_metadata?.role === 'student';
+    const fallbackProfile = {
+      id: authUser.id,
+      email: authUser.email || '',
+      name:
+        authUser.user_metadata?.name ||
+        authUser.user_metadata?.full_name ||
+        (authUser.email ? authUser.email.split('@')[0] : 'MindMerge User'),
+      avatar:
+        authUser.user_metadata?.avatar ||
+        authUser.user_metadata?.avatar_url ||
+        authUser.user_metadata?.picture ||
+        `/avatars/${role === 'teacher' ? 'anjali' : 'rahul'}.svg`,
+      role,
+      role_selected: hasExplicitRole,
+    };
+
+    const { data: inserted, error: insertError } = await supabase
+      .from('profiles')
+      .upsert(fallbackProfile, { onConflict: 'id' })
+      .select()
+      .single();
+
+    if (insertError) {
+      console.warn('Profile upsert error:', insertError.message);
       return null;
     }
-  });
 
-  useEffect(() => {
-    try {
-      if (currentDraftNote) {
-        localStorage.setItem('mindmerge_current_draft_note', JSON.stringify(currentDraftNote));
-      } else {
-        localStorage.removeItem('mindmerge_current_draft_note');
-      }
-    } catch (e) {
-      console.warn('Failed to sync draft note to storage:', e);
+    return inserted as UserProfile;
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (!supabase || !user?.id) return;
+    const latest = await fetchProfileById(user);
+    if (latest) setProfile(latest);
+  }, [user, fetchProfileById]);
+
+  const refreshNotes = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('notes')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.warn('Failed to fetch notes:', error.message);
+      return;
     }
-  }, [currentDraftNote]);
-
-  // Persist and restore user authentication state for the active browser session only
-  const [user, setUser] = useState<any>(() => {
-    try {
-      const saved = sessionStorage.getItem('mindmerge_cached_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [profile, setProfile] = useState<any>(() => {
-    try {
-      const saved = sessionStorage.getItem('mindmerge_cached_profile');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [loading, setLoading] = useState<boolean>(true);
-
-  // Mapped profile compatible with legacy teacher prop
-  const teacher: TeacherProfile = {
-    name: profile?.name || 'Dr. Anjali Sharma',
-    avatar: profile?.avatar || '/avatars/anjali.svg',
-    coins: profile?.coins ?? 120,
-    uploadCount: profile?.upload_count ?? 3,
-  };
-
-  /** Fetch notes from database with seamless fallback */
-  const loadNotes = useCallback(async () => {
-    try {
-      const { data } = await fetchNotesWithFallback();
-      if (data && Array.isArray(data) && data.length > 0) {
-        setNotes(data.map(mapNoteFromDb));
-      }
-    } catch (err) {
-      console.error('Failed to load notes, using local cache:', err);
-      setNotes(mockDb.notes.map(mapNoteFromDb));
+    if (Array.isArray(data)) {
+      setNotes(data.map(mapNoteFromDb));
     }
   }, []);
 
-  /** Listen to authentication state changes */
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const errorDesc =
+        searchParams.get('error_description') || hashParams.get('error_description');
+      if (errorDesc) {
+        setAuthNotice(errorDesc.replace(/\+/g, ' '));
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+    }
+
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
     let active = true;
 
-    // Fallback timer: if Supabase hangs for more than 2.5s, force loading complete
-    const timeoutId = setTimeout(() => {
-      if (active && loading) {
-        console.warn('Auth loading timed out, proceeding with cached session.');
-        setLoading(false);
-      }
-    }, 2500);
-
-    const handleSession = async (currentUser: any) => {
+    const syncSession = async (sessionUser: any | null) => {
       if (!active) return;
-      setUser(currentUser);
-
-      if (currentUser) {
-        const fallbackProfile = {
-          id: currentUser.id,
-          email: currentUser.email || '',
-          name: currentUser.user_metadata?.name || currentUser.email?.split('@')[0] || 'User',
-          avatar: currentUser.user_metadata?.avatar || '/avatars/anjali.svg',
-          role: currentUser.user_metadata?.role || 'student',
-          coins: currentUser.user_metadata?.role === 'teacher' ? 120 : 40,
-          upload_count: 0,
-        };
-
-        try {
-          sessionStorage.setItem('mindmerge_cached_user', JSON.stringify(currentUser));
-          const { data: profileData } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', currentUser.id)
-            .single();
-
-          if (!active) return;
-
-          if (profileData) {
-            setProfile(profileData);
-            sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(profileData));
-          } else {
-            await supabase.from('profiles').insert(fallbackProfile);
-            if (active) {
-              setProfile(fallbackProfile);
-              sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(fallbackProfile));
+      if (sessionUser) {
+        setUser(sessionUser);
+        let prof = await fetchProfileById(sessionUser);
+        if (prof && prof.role_selected === false) {
+          try {
+            const pendingRole = localStorage.getItem(OAUTH_PENDING_ROLE_KEY);
+            if (pendingRole === 'teacher' || pendingRole === 'student') {
+              const { data: onboarded, error: onboardErr } = await supabase.rpc(
+                'complete_oauth_onboarding',
+                { p_role: pendingRole }
+              );
+              localStorage.removeItem(OAUTH_PENDING_ROLE_KEY);
+              if (!onboardErr && onboarded) {
+                prof = onboarded as UserProfile;
+              }
             }
-          }
-        } catch (e) {
-          console.error('Error fetching profile, using metadata fallback:', e);
-          if (active) {
-            setProfile(fallbackProfile);
-            try {
-              sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(fallbackProfile));
-            } catch {}
-          }
+          } catch {}
         }
-
-        // Sync any pending uploads and refresh notes after signing in
-        loadNotes();
+        if (active) setProfile(prof);
+        await refreshNotes();
       } else {
+        setUser(null);
         setProfile(null);
-        try {
-          sessionStorage.removeItem('mindmerge_cached_user');
-          sessionStorage.removeItem('mindmerge_cached_profile');
-        } catch {}
       }
-      
       if (active) setLoading(false);
-      clearTimeout(timeoutId);
     };
 
-    // 1. Check existing session (never keep a stale cached user if Supabase session is absent)
-    supabase.auth.getSession().then(({ data: { session }, error }: any) => {
-      if (error) {
-        console.warn('Initial session check returned error; signing out local state:', error);
-        handleSession(null);
-        return;
-      }
-      handleSession(session?.user ?? null);
-    }).catch((err: any) => {
-      console.warn('Session promise rejected; signing out local state:', err);
-      handleSession(null);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => syncSession(session?.user ?? null))
+      .catch(() => {
+        if (active) setLoading(false);
+      });
 
-    // 2. Listen for auth changes
-    const { data: authSub } = supabase.auth.onAuthStateChange((event: string, session: any) => {
+    refreshNotes();
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'INITIAL_SESSION') return;
-      handleSession(session?.user ?? null);
+      syncSession(session?.user ?? null);
     });
 
-    loadNotes();
+    const channel = supabase
+      .channel('mindmerge-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notes' },
+        () => {
+          refreshNotes();
+        }
+      )
+      .subscribe();
 
     return () => {
       active = false;
-      clearTimeout(timeoutId);
-      if (authSub?.subscription?.unsubscribe) {
-        authSub.subscription.unsubscribe();
-      }
+      authSub?.subscription?.unsubscribe();
+      supabase?.removeChannel(channel);
     };
-  }, [loadNotes]);
+  }, [fetchProfileById, refreshNotes]);
 
-  /** Simulate an AI quality rating between 2.5 and 5.0 */
-  const getAiRating = useCallback((): number => {
-    const base = 2.5 + Math.random() * 2.5;
-    return Math.round(base * 10) / 10;
-  }, []);
+  const teacher: TeacherProfile = {
+    name: profile?.name || user?.user_metadata?.name || 'Instructor',
+    avatar: profile?.avatar || '/avatars/anjali.svg',
+    coins: profile?.coins ?? 0,
+    uploadCount: profile?.upload_count ?? 0,
+  };
 
-  /** Add a new note with local-first persistence and Storage upload */
+  const generatePdfStudyBundle = useCallback(
+    async ({
+      title,
+      subjectId,
+      extractedText,
+      fileName,
+    }: {
+      title: string;
+      subjectId: string;
+      extractedText: string;
+      fileName?: string;
+    }): Promise<PdfStudyBundle> => {
+      const subjectName = SUBJECTS.find((s) => s.id === subjectId)?.name || subjectId;
+      const sourceText = extractedText.trim();
+      if (!sourceText) {
+        throw new Error(
+          'Could not extract selectable text from this PDF. Please upload a text-based PDF.'
+        );
+      }
+
+      const res = await generateContent({
+        type: 'pdf-study-bundle',
+        subjectName,
+        noteTitle: title,
+        prompt: `Note Title: "${title}"\nSubject: ${subjectName}\nOriginal Filename: ${fileName || 'uploaded.pdf'}`,
+        context: sourceText,
+      });
+
+      const parsed = extractJsonObject<Partial<PdfStudyBundle>>(res.content);
+      if (
+        !parsed ||
+        !parsed.studyNote ||
+        !Array.isArray(parsed.quiz) ||
+        parsed.quiz.length === 0 ||
+        !Array.isArray(parsed.flashcards) ||
+        parsed.flashcards.length === 0
+      ) {
+        throw new Error('AI response did not contain a complete note, quiz, and flashcards bundle.');
+      }
+
+      const clampedRating = Math.max(
+        3.0,
+        Math.min(5.0, Math.round((Number(parsed.aiRating) || 4.5) * 10) / 10)
+      );
+
+      return {
+        studyNote: parsed.studyNote,
+        aiRating: clampedRating,
+        keywords: Array.isArray(parsed.keywords)
+          ? parsed.keywords.map((k) => String(k).trim().toLowerCase()).filter(Boolean)
+          : [],
+        importantQuestions: Array.isArray(parsed.importantQuestions)
+          ? parsed.importantQuestions.filter((q) => q?.question && q?.answer)
+          : [],
+        quiz: parsed.quiz.filter(
+          (q) => q?.question && Array.isArray(q?.options) && q.options.length >= 2 && q?.answer
+        ),
+        flashcards: parsed.flashcards.filter((f) => f?.front && f?.back),
+      };
+    },
+    []
+  );
+
   const addNote = useCallback(
-    async (note: Omit<Note, 'id' | 'createdAt'> & { pdfFile?: File }): Promise<AddNoteResult> => {
-      const { pdfFile, ...noteFields } = note;
-      const tempId = generateUuid();
-      const newNote: Note = {
-        ...noteFields,
-        id: tempId,
-        createdAt: new Date().toISOString(),
+    async (
+      note: Omit<Note, 'id' | 'createdAt'> & { pdfFile?: File }
+    ): Promise<AddNoteResult> => {
+      const client = assertSupabase();
+      if (!user?.id) {
+        throw new Error('You must be signed in to publish notes.');
+      }
+
+      const { pdfFile, pdfData: rawPdfData, ...rest } = note;
+      let resolvedPdfUrl: string | undefined =
+        rawPdfData && /^https?:\/\//i.test(rawPdfData) ? rawPdfData : undefined;
+      let pdfUploadedToStorage = false;
+
+      if (pdfFile) {
+        const uploaded = await uploadNotePdf(pdfFile, user.id);
+        resolvedPdfUrl = uploaded.publicUrl;
+        pdfUploadedToStorage = true;
+      }
+
+      const payload = {
+        author_id: user.id,
+        title: rest.title,
+        content: rest.content,
+        subject_id: rest.subjectId,
+        author_name: rest.authorName,
+        author_role: rest.authorRole,
+        author_avatar: rest.authorAvatar || '',
+        type: rest.type,
+        ai_rating: rest.aiRating,
+        student_ratings: rest.studentRatings || [],
+        keywords: rest.keywords || [],
+        pdf_data: resolvedPdfUrl || null,
+        pdf_name: rest.pdfName || null,
+        important_questions: rest.importantQuestions || [],
+        quiz: rest.quiz || [],
+        flashcards: rest.flashcards || [],
       };
 
-      // Optimistic state update
-      setNotes((prev) => [newNote, ...prev.filter((n) => n.id !== tempId)]);
+      const { data, error } = await client
+        .from('notes')
+        .insert(payload)
+        .select()
+        .single();
 
-      let pdfUploadedToStorage = false;
-      let storageError: string | undefined;
-
-      try {
-        let resolvedPdfData = newNote.pdfData;
-        if (pdfFile) {
-          const uploaded = await uploadNotePdfWithFallback(pdfFile, newNote.pdfData);
-          resolvedPdfData = uploaded.pdfData;
-          pdfUploadedToStorage = uploaded.uploadedToStorage;
-          storageError = uploaded.storageError;
-        }
-
-        const noteToPersist: Note = {
-          ...newNote,
-          pdfData: resolvedPdfData,
-        };
-
-        if (resolvedPdfData !== newNote.pdfData) {
-          setNotes((prev) => prev.map((n) => (n.id === tempId ? noteToPersist : n)));
-        }
-
-        const dbNote = mapNoteToDb(noteToPersist);
-        const { note: saved, savedRemotely, dbError } = await insertNoteWithFallback(dbNote);
-        if (saved) {
-          const mapped = mapNoteFromDb(saved);
-          setNotes((prev) => prev.map((n) => (n.id === tempId ? mapped : n)));
-        }
-
-        const warnings = [storageError, dbError].filter(Boolean);
-        return {
-          savedRemotely,
-          pdfUploadedToStorage,
-          warning: warnings.length > 0 ? warnings.join(' ') : undefined,
-        };
-      } catch (err: any) {
-        console.warn('Note saved in local mode:', err);
-        return {
-          savedRemotely: false,
-          pdfUploadedToStorage,
-          warning: err?.message || 'Saved locally only.',
-        };
+      if (error || !data) {
+        throw new Error(error?.message || 'Failed to save note to database.');
       }
+
+      const savedNote = mapNoteFromDb(data);
+      setNotes((prev) => [savedNote, ...prev.filter((n) => n.id !== savedNote.id)]);
+      await refreshProfile();
+
+      return {
+        note: savedNote,
+        savedRemotely: true,
+        pdfUploadedToStorage,
+      };
     },
-    []
+    [user, refreshProfile]
   );
 
-  /** Update an existing note with local-first persistence */
   const updateNote = useCallback(
     async (noteId: string, updates: Partial<Note>) => {
-      setNotes((prev) =>
-        prev.map((n) => (n.id === noteId ? { ...n, ...updates } : n))
-      );
+      const client = assertSupabase();
+      const dbUpdates: Record<string, unknown> = {};
+      if (updates.title !== undefined) dbUpdates.title = updates.title;
+      if (updates.content !== undefined) dbUpdates.content = updates.content;
+      if (updates.subjectId !== undefined) dbUpdates.subject_id = updates.subjectId;
+      if (updates.keywords !== undefined) dbUpdates.keywords = updates.keywords;
+      if (updates.importantQuestions !== undefined)
+        dbUpdates.important_questions = updates.importantQuestions;
+      if (updates.quiz !== undefined) dbUpdates.quiz = updates.quiz;
+      if (updates.flashcards !== undefined) dbUpdates.flashcards = updates.flashcards;
 
-      try {
-        const dbUpdates = mapNoteToDb(updates);
-        await updateNoteWithFallback(noteId, dbUpdates);
-      } catch (err) {
-        console.warn('Note update failed to sync:', err);
+      const { data, error } = await client
+        .from('notes')
+        .update(dbUpdates)
+        .eq('id', noteId)
+        .select()
+        .single();
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      if (data) {
+        const mapped = mapNoteFromDb(data);
+        setNotes((prev) => prev.map((n) => (n.id === noteId ? mapped : n)));
       }
     },
     []
   );
 
-  /** Let a student rate a note */
   const rateNote = useCallback(
-    async (noteId: string, rating: number) => {
-      let targetAuthorName = '';
-      let targetAuthorRole = '';
+    async (noteId: string, rating: number): Promise<RateNoteResult> => {
+      const client = assertSupabase();
+      if (!user?.id) {
+        throw new Error('Please sign in to rate notes.');
+      }
 
+      const { data, error } = await client.rpc('submit_note_rating', {
+        p_note_id: noteId,
+        p_rating: rating,
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const ratingsArray: number[] = Array.isArray(data?.student_ratings)
+        ? data.student_ratings
+        : [];
       setNotes((prev) =>
-        prev.map((n) => {
-          if (n.id === noteId) {
-            targetAuthorName = n.authorName;
-            targetAuthorRole = n.authorRole;
-            return { ...n, studentRatings: [...n.studentRatings, rating] };
-          }
-          return n;
-        })
+        prev.map((n) => (n.id === noteId ? { ...n, studentRatings: ratingsArray } : n))
       );
 
-      try {
-        const target = notes.find((n) => n.id === noteId);
-        const currentRatings = target ? [...target.studentRatings, rating] : [rating];
-        await updateNoteWithFallback(noteId, { student_ratings: currentRatings });
+      if (typeof data?.new_balance === 'number') {
+        setProfile((prev) => (prev ? { ...prev, coins: data.new_balance } : prev));
+      } else {
+        await refreshProfile();
+      }
 
-        // Award coins if author is a teacher
-        if (targetAuthorRole === 'teacher' || target?.authorRole === 'teacher') {
-          const coinsReward = rating * 2;
-          if (profile && (profile.name === targetAuthorName || profile.name === target?.authorName)) {
-            const newCoins = (profile.coins || 0) + coinsReward;
-            const updated = { ...profile, coins: newCoins };
-            setProfile(updated);
-            sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(updated));
-            await updateProfileWithFallback(profile.id, { coins: newCoins });
-          }
-        }
-      } catch (err) {
-        console.warn('Error rating note:', err);
+      return {
+        raterCoinsAwarded: Number(data?.rater_coins_awarded ?? 0),
+        authorCoinsDelta: Number(data?.author_coins_delta ?? 0),
+        newBalance: Number(data?.new_balance ?? profile?.coins ?? 0),
+      };
+    },
+    [user, profile?.coins, refreshProfile]
+  );
+
+  const submitQuizAttempt = useCallback(
+    async (noteId: string, score: number, total: number): Promise<QuizAttemptResult> => {
+      const client = assertSupabase();
+      if (!user?.id) {
+        throw new Error('Please sign in to record quiz scores and earn coins.');
+      }
+
+      const { data, error } = await client.rpc('submit_quiz_attempt', {
+        p_note_id: noteId,
+        p_score: score,
+        p_total: total,
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const coinsAwarded = Number(data?.coins_awarded ?? 0);
+      const newBalance = Number(data?.new_balance ?? profile?.coins ?? 0);
+
+      setProfile((prev) => (prev ? { ...prev, coins: newBalance } : prev));
+
+      return { coinsAwarded, newBalance };
+    },
+    [user, profile?.coins]
+  );
+
+  const updateUserProfile = useCallback(
+    async (updates: { name?: string; email?: string; avatar?: string }) => {
+      const client = assertSupabase();
+      if (!user?.id) {
+        throw new Error('Authentication required.');
+      }
+
+      const { data, error } = await client
+        .from('profiles')
+        .update(updates)
+        .eq('id', user.id)
+        .select()
+        .single();
+
+      if (error) {
+        throw new Error(error.message);
+      }
+      if (data) {
+        setProfile(data as UserProfile);
       }
     },
-    [notes, profile]
+    [user]
   );
 
-  /** Add coins directly */
-  const addCoins = useCallback(async (amount: number) => {
-    if (!profile) return;
-    const newCoins = (profile.coins || 0) + amount;
-    const newUploadCount = (profile.upload_count || 0) + 1;
-
-    const updatedProfile = { ...profile, coins: newCoins, upload_count: newUploadCount };
-    setProfile(updatedProfile);
-    try {
-      sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(updatedProfile));
-    } catch {}
-
-    await updateProfileWithFallback(profile.id, { coins: newCoins, upload_count: newUploadCount });
-  }, [profile]);
-
-  /** Update user profile */
-  const updateUserProfile = useCallback(
-    async (updates: { name?: string; email?: string; avatar?: string; role?: string }) => {
-      if (!profile) return;
-      const updatedProfile = { ...profile, ...updates };
-      setProfile(updatedProfile);
-      try {
-        sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(updatedProfile));
-        if (user) {
-          const updatedUser = {
-            ...user,
-            user_metadata: {
-              ...(user.user_metadata || {}),
-              ...updates,
-            },
-          };
-          setUser(updatedUser);
-          sessionStorage.setItem('mindmerge_cached_user', JSON.stringify(updatedUser));
-        }
-      } catch {}
-
-      await updateProfileWithFallback(profile.id, updates);
-    },
-    [profile, user]
-  );
-
-  /** Generate a master note for a given subject */
   const generateMasterNote = useCallback(
     async (subjectId: string): Promise<Note> => {
-      const subjectNotes = notes.filter(
-        (n) => n.subjectId === subjectId && n.type === 'raw',
-      );
+      const subjectNotes = notes.filter((n) => n.subjectId === subjectId && n.type === 'raw');
       const subject = SUBJECTS.find((s) => s.id === subjectId);
+      const subjectName = subject?.name ?? 'Subject';
 
-      // Build synthesized content by merging all note contents
+      if (subjectNotes.length === 0) {
+        throw new Error(`Upload at least one note for ${subjectName} first.`);
+      }
+
       const mergedContent = subjectNotes
         .map((n, i) => `Source ${i + 1} (${n.title} by ${n.authorName}):\n${n.content}`)
         .join('\n\n');
 
-      const subjectName = subject?.name ?? 'Subject';
+      const [masterRes, quizRes, flashRes, qRes] = await Promise.all([
+        generateContent({
+          type: 'master-note',
+          subjectName,
+          prompt: `Synthesize a comprehensive university-level Master Study Guide for ${subjectName}.`,
+          context: mergedContent,
+        }),
+        generateContent({
+          type: 'quiz',
+          subjectName,
+          prompt: `Generate a 5-question multiple-choice quiz for ${subjectName}.`,
+          context: mergedContent,
+        }),
+        generateContent({
+          type: 'flashcards',
+          subjectName,
+          prompt: `Generate 6 flashcards for ${subjectName}.`,
+          context: mergedContent,
+        }),
+        generateContent({
+          type: 'important-questions',
+          subjectName,
+          prompt: `Generate 4 high-yield exam questions with answers for ${subjectName}.`,
+          context: mergedContent,
+        }),
+      ]);
 
-      // Call Gemini to generate synthesis, quiz, flashcards, and important questions
-      let masterNoteContent = '';
-      let parsedQuiz: any[] = [];
-      let parsedFlashcards: any[] = [];
-      let parsedQuestions: any[] = [];
-
-      try {
-        const [masterRes, quizRes, flashRes, qRes] = await Promise.all([
-          generateContent({
-            prompt: `You are an expert educator. Synthesize the following study materials into a single comprehensive, university-level study note/guide with clear headings, detailed explanations, and key takeaways:\n\n${mergedContent}`,
-            type: 'master-note'
-          }),
-          generateContent({
-            prompt: `Generate a 5-question multiple-choice quiz based on this content:\n\n${mergedContent}`,
-            type: 'quiz'
-          }),
-          generateContent({
-            prompt: `Generate 5 flashcards based on this content:\n\n${mergedContent}`,
-            type: 'flashcards'
-          }),
-          generateContent({
-            prompt: `Generate 3-5 important questions with detailed answers based on this content:\n\n${mergedContent}`,
-            type: 'important-questions'
-          })
-        ]);
-
-        masterNoteContent = masterRes.content;
-        parsedQuiz = extractJsonArray(quizRes.content, []);
-        parsedFlashcards = extractJsonArray(flashRes.content, []);
-        parsedQuestions = extractJsonArray(qRes.content, []);
-      } catch (err) {
-        console.error('Failed to generate master note with AI, using fallback:', err);
-        masterNoteContent = `🏆 MASTER NOTE — ${subjectName}\n\nThis note synthesises ${subjectNotes.length} contribution(s) from all teachers.\n\n` +
-          subjectNotes.map((n, i) => `── Source ${i + 1}: ${n.title} ──\n${n.content}`).join('\n\n');
-        
-        parsedQuiz = [
-          {
-            question: "Which of the following is NOT a common activation function?",
-            options: ["ReLU", "Sigmoid", "Linear Regression", "Tanh"],
-            answer: "Linear Regression"
-          }
-        ];
-        parsedFlashcards = [
-          {
-            front: "Backpropagation",
-            back: "The algorithm used to calculate gradients of the loss function with respect to the weights in an artificial neural network."
-          }
-        ];
-        parsedQuestions = [
-          {
-            question: "Explain the concept of a Perceptron.",
-            answer: "A perceptron is the fundamental unit of a neural network, acting as a linear classifier that maps inputs to outputs using weights and a bias."
-          }
-        ];
-      }
-
-      // Merge all keywords
-      const allKeywords = Array.from(
-        new Set(subjectNotes.flatMap((n) => n.keywords)),
+      const allKeywords = Array.from(new Set(subjectNotes.flatMap((n) => n.keywords)));
+      const parsedQuiz = extractJsonArray<{ question: string; options: string[]; answer: string }>(
+        quizRes.content,
+        []
+      );
+      const parsedFlashcards = extractJsonArray<{ front: string; back: string }>(
+        flashRes.content,
+        []
+      );
+      const parsedQuestions = extractJsonArray<{ question: string; answer: string }>(
+        qRes.content,
+        []
       );
 
       const draftNote: Note = {
         id: `draft-${subjectId}-${Date.now()}`,
+        authorId: user?.id,
         title: `Master Note — ${subjectName}`,
-        content: masterNoteContent,
+        content: masterRes.content,
         subjectId,
-        authorName: 'MindMerge AI',
+        authorName: profile?.name || 'MindMerge Faculty',
         authorRole: 'teacher',
-        authorAvatar: '',
+        authorAvatar: profile?.avatar || '/avatars/anjali.svg',
         type: 'master',
         aiRating: 5.0,
         studentRatings: [],
-        keywords: allKeywords,
+        keywords: allKeywords.length > 0 ? allKeywords : [subjectName.toLowerCase()],
         importantQuestions: parsedQuestions,
         quiz: parsedQuiz,
         flashcards: parsedFlashcards,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       };
 
       setCurrentDraftNote(draftNote);
       return draftNote;
     },
-    [notes]
+    [notes, user?.id, profile]
   );
 
-  /** Publish a draft master note with fallback */
   const publishDraftNote = useCallback(
     async (draft: Note): Promise<Note> => {
-      const dbNote = mapNoteToDb(draft);
-      delete dbNote.id;
-
-      try {
-        const { note: saved } = await insertNoteWithFallback(dbNote);
-        const mapped = mapNoteFromDb(saved);
-        setNotes((prev) => [mapped, ...prev.filter((n) => n.id !== mapped.id)]);
+      if (draft.id && !draft.id.startsWith('draft-')) {
+        await updateNote(draft.id, {
+          title: draft.title,
+          content: draft.content,
+          keywords: draft.keywords,
+          importantQuestions: draft.importantQuestions,
+          quiz: draft.quiz,
+          flashcards: draft.flashcards,
+        });
         setCurrentDraftNote(null);
-        try {
-          localStorage.removeItem('mindmerge_current_draft_note');
-        } catch {}
-        return mapped;
-      } catch (error) {
-        console.error('Error publishing note, using memory fallback:', error);
-        const fallbackNote: Note = {
-          ...draft,
-          id: generateUuid(),
-          createdAt: new Date().toISOString(),
-        };
-        setNotes((prev) => [fallbackNote, ...prev]);
-        setCurrentDraftNote(null);
-        return fallbackNote;
+        return draft;
       }
+
+      const result = await addNote({
+        title: draft.title,
+        content: draft.content,
+        subjectId: draft.subjectId,
+        authorName: profile?.name || draft.authorName,
+        authorRole: profile?.role || 'teacher',
+        authorAvatar: profile?.avatar || draft.authorAvatar || '/avatars/anjali.svg',
+        type: 'master',
+        aiRating: draft.aiRating,
+        studentRatings: [],
+        keywords: draft.keywords,
+        importantQuestions: draft.importantQuestions,
+        quiz: draft.quiz,
+        flashcards: draft.flashcards,
+      });
+      setCurrentDraftNote(null);
+      return result.note;
     },
-    []
+    [addNote, updateNote, profile]
   );
 
-  /** Auth operations with resilient fallback */
-  const login = useCallback(async (email: string, password: string): Promise<{ error: any; role?: 'teacher' | 'student' }> => {
-    const isDemoAccount = DEFAULT_PROFILES.some(
-      (p) => p.email.toLowerCase() === email.trim().toLowerCase()
-    );
-
-    // 1. Try Supabase Auth
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (!error && data?.session?.user) {
-        const loggedUser = data.session.user;
-        setUser(loggedUser);
-        sessionStorage.setItem('mindmerge_cached_user', JSON.stringify(loggedUser));
-
-        let resolvedRole: 'teacher' | 'student' =
-          loggedUser.user_metadata?.role === 'teacher' ? 'teacher' : 'student';
-
-        try {
-          const { data: profileData } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', loggedUser.id)
-            .single();
-          if (profileData) {
-            setProfile(profileData);
-            sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(profileData));
-            if (profileData.role === 'teacher' || profileData.role === 'student') {
-              resolvedRole = profileData.role;
-            }
-          }
-        } catch {}
-
-        await loadNotes();
-        return { error: null, role: resolvedRole };
+  const login = useCallback(
+    async (email: string, password: string): Promise<{ error: any; role?: 'teacher' | 'student' }> => {
+      if (!supabase) {
+        return {
+          error: {
+            message:
+              'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+          },
+        };
       }
-      if (error && !isDemoAccount && !error.message.includes('fetch') && !error.message.includes('Failed to fetch')) {
-        return { error };
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error || !data.user) {
+        return { error: error || { message: 'Invalid login credentials' } };
       }
-    } catch (e: any) {
-      console.warn('Remote sign-in failed, attempting local fallback:', e);
-    }
 
-    // 2. Local fallback auth if offline or demo accounts
-    const localProfiles = mockDb.profiles;
-    const matched = localProfiles.find(
-      (p: any) => p.email.toLowerCase() === email.trim().toLowerCase()
-    );
-    if (matched) {
-      const sessionUser = {
-        id: matched.id,
-        email: matched.email,
-        user_metadata: { name: matched.name, role: matched.role, avatar: matched.avatar },
-      };
-      setUser(sessionUser);
-      setProfile(matched);
-      sessionStorage.setItem('mindmerge_cached_user', JSON.stringify(sessionUser));
-      sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(matched));
-      await loadNotes();
-      return { error: null, role: matched.role === 'teacher' ? 'teacher' : 'student' };
-    }
+      setUser(data.user);
+      const prof = await fetchProfileById(data.user);
+      setProfile(prof);
+      await refreshNotes();
 
-    return {
-      error: {
-        message: 'Invalid credentials. You can use demo accounts teacher@mindmerge.ai or student@mindmerge.ai (any password).'
+      const resolvedRole =
+        prof?.role ||
+        (data.user.user_metadata?.role === 'teacher' ? 'teacher' : 'student');
+      return { error: null, role: resolvedRole };
+    },
+    [fetchProfileById, refreshNotes]
+  );
+
+  const signup = useCallback(
+    async (
+      email: string,
+      password: string,
+      name: string,
+      role: 'teacher' | 'student'
+    ): Promise<{ error: any; needsEmailConfirmation?: boolean }> => {
+      if (!supabase) {
+        return {
+          error: {
+            message:
+              'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+          },
+        };
       }
-    };
-  }, [loadNotes]);
 
-  const signup = useCallback(async (email: string, password: string, name: string, role: 'teacher' | 'student') => {
-    // 1. Try Supabase Auth
-    try {
+      const trimmedName = name.trim() || email.split('@')[0];
+      const avatar = `/avatars/${role === 'teacher' ? 'anjali' : 'rahul'}.svg`;
+      const emailRedirectTo =
+        typeof window !== 'undefined' ? window.location.origin : undefined;
+
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: email.trim(),
         password,
         options: {
+          emailRedirectTo,
           data: {
-            name,
+            name: trimmedName,
             role,
-            avatar: `/avatars/${role === 'teacher' ? 'anjali' : 'rahul'}.svg`,
-          }
-        }
+            avatar,
+          },
+        },
       });
-      if (!error && data?.user) {
-        // If email confirmation is enabled on Supabase, data.session will be null
-        if (!data.session) {
-          return {
-            error: {
-              message: 'Account created! Please check your email and click the confirmation link before signing in.'
-            }
-          };
-        }
-        setUser(data.user);
-        sessionStorage.setItem('mindmerge_cached_user', JSON.stringify(data.user));
-        await loadNotes();
-        return { error: null };
-      }
-      if (error && !error.message.includes('fetch') && !error.message.includes('Failed to fetch')) {
+
+      if (error) {
         return { error };
       }
-    } catch (e: any) {
-      console.warn('Remote sign-up failed, attempting local fallback:', e);
+
+      if (data.user && !data.session) {
+        return {
+          error: null,
+          needsEmailConfirmation: true,
+        };
+      }
+
+      if (data.user && data.session) {
+        setUser(data.user);
+        const prof = await fetchProfileById(data.user);
+        setProfile(prof);
+        await refreshNotes();
+      }
+
+      return { error: null };
+    },
+    [fetchProfileById, refreshNotes]
+  );
+
+  const resendVerificationEmail = useCallback(async (email: string) => {
+    if (!supabase) {
+      return { error: { message: 'Supabase is not configured.' } };
     }
+    const emailRedirectTo =
+      typeof window !== 'undefined' ? window.location.origin : undefined;
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo },
+    });
+    return { error };
+  }, []);
 
-    // 2. Local fallback registration (offline only)
-    const newId = generateUuid();
-    const newProf = {
-      id: newId,
-      email,
-      name: name || email.split('@')[0],
-      avatar: `/avatars/${role === 'teacher' ? 'anjali' : 'rahul'}.svg`,
-      role,
-      coins: role === 'teacher' ? 120 : 40,
-      upload_count: 0,
-      created_at: new Date().toISOString()
-    };
-    const existing = mockDb.profiles;
-    mockDb.profiles = [...existing, newProf];
+  const signInWithGoogle = useCallback(async (preferredRole?: 'teacher' | 'student') => {
+    if (!supabase) {
+      return { error: { message: 'Supabase is not configured.' } };
+    }
+    try {
+      if (preferredRole) {
+        localStorage.setItem(OAUTH_PENDING_ROLE_KEY, preferredRole);
+      } else {
+        localStorage.removeItem(OAUTH_PENDING_ROLE_KEY);
+      }
+    } catch {}
 
-    const sessionUser = { id: newId, email, user_metadata: { name: newProf.name, role, avatar: newProf.avatar } };
-    setUser(sessionUser);
-    setProfile(newProf);
-    sessionStorage.setItem('mindmerge_cached_user', JSON.stringify(sessionUser));
-    sessionStorage.setItem('mindmerge_cached_profile', JSON.stringify(newProf));
-    return { error: null };
-  }, [loadNotes]);
+    const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account',
+        },
+      },
+    });
+    return { error };
+  }, []);
+
+  const completeOAuthOnboarding = useCallback(async (role: 'teacher' | 'student') => {
+    const client = assertSupabase();
+    const { data, error } = await client.rpc('complete_oauth_onboarding', { p_role: role });
+    if (error) {
+      throw new Error(error.message);
+    }
+    try {
+      localStorage.removeItem(OAUTH_PENDING_ROLE_KEY);
+    } catch {}
+    if (data) {
+      setProfile(data as UserProfile);
+    }
+  }, []);
 
   const logout = useCallback(async () => {
-    try {
+    if (supabase) {
       await supabase.auth.signOut();
-    } catch {}
+    }
     setUser(null);
     setProfile(null);
+    setCurrentDraftNote(null);
     try {
-      sessionStorage.removeItem('mindmerge_cached_user');
-      sessionStorage.removeItem('mindmerge_cached_profile');
-      sessionStorage.removeItem('mindmerge_mock_session');
       sessionStorage.removeItem('mindmerge_app_stage');
-      localStorage.removeItem('mindmerge_cached_user');
-      localStorage.removeItem('mindmerge_cached_profile');
-      localStorage.removeItem('mindmerge_mock_session');
-      localStorage.removeItem('mindmerge_app_stage');
     } catch {}
   }, []);
 
@@ -787,6 +894,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
         user,
         profile,
         loading,
+        isConfigured: isSupabaseConfigured,
         teacher,
         currentDraftNote,
         setCurrentDraftNote,
@@ -795,11 +903,18 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
         updateNote,
         updateUserProfile,
         rateNote,
-        addCoins,
+        submitQuizAttempt,
+        refreshProfile,
+        refreshNotes,
+        generatePdfStudyBundle,
         generateMasterNote,
-        getAiRating,
         login,
         signup,
+        resendVerificationEmail,
+        signInWithGoogle,
+        completeOAuthOnboarding,
+        authNotice,
+        clearAuthNotice,
         logout,
       }}
     >

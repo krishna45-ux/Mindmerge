@@ -10,7 +10,6 @@ import { useAppContext } from '../context/AppContext';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { trackEvent } from '../lib/analytics';
 import { extractTextFromPdf } from '../utils/pdfExtractor';
-import { generateContent } from '../lib/api';
 
 export interface TeacherClass {
   id: string;
@@ -95,7 +94,7 @@ interface TeacherDashboardProps {
 }
 
 export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogout }: TeacherDashboardProps) {
-  const { subjects, notes, teacher, profile, updateUserProfile, addNote, addCoins, getAiRating, generateMasterNote } = useAppContext();
+  const { subjects, notes, teacher, profile, updateUserProfile, addNote, generatePdfStudyBundle, generateMasterNote, setCurrentDraftNote } = useAppContext();
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [dashboardTab, setDashboardTab] = useState('ai-generation');
@@ -181,7 +180,6 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
   // File Upload State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [pdfData, setPdfData] = useState<string>('');
   const [extractedPdfText, setExtractedPdfText] = useState<string>('');
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
@@ -201,33 +199,27 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
     setSelectedFile(file);
     setIsExtracting(true);
-    showToast('Reading PDF...');
+    showToast('Extracting text from PDF...');
 
     try {
       const arrayBuffer = await file.arrayBuffer();
       const text = await extractTextFromPdf(arrayBuffer);
       setExtractedPdfText(text);
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const base64 = (e.target?.result as string) || '';
-        setPdfData(base64);
-        showToast('PDF ready to upload!');
-        setIsExtracting(false);
-      };
-      reader.onerror = () => {
-        showToast('Failed to read PDF file');
-        setIsExtracting(false);
-      };
-      reader.readAsDataURL(file);
-
       if (!rawTitle.trim()) {
         const nameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
         setRawTitle(nameWithoutExt);
       }
+
+      if (text.trim()) {
+        showToast('PDF ready! Click Upload to generate note, quiz & flashcards.');
+      } else {
+        showToast('No selectable text found in PDF. Upload a text-based PDF.');
+      }
     } catch (err) {
       console.error(err);
       showToast('Error processing PDF file');
+    } finally {
       setIsExtracting(false);
     }
   };
@@ -261,64 +253,68 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
       showToast('Please enter a note title');
       return;
     }
-
-    let finalContent = extractedPdfText || `Raw note content for "${rawTitle}". This content was uploaded directly by the teacher.`;
-    let rating = getAiRating(); // fallback mock rating
+    if (!selectedFile) {
+      showToast('Please attach a PDF file to generate study materials');
+      return;
+    }
+    if (!extractedPdfText.trim()) {
+      showToast('No readable text could be extracted from this PDF');
+      return;
+    }
 
     setIsAnalyzing(true);
-    showToast('AI is analyzing PDF notes...');
+    showToast('AI is generating your note, quiz & flashcards...');
 
     try {
-      try {
-        const aiResponse = await generateContent({
-          prompt: `Analyze the notes from the document titled "${rawTitle}". Provide a summary/study guide and rate its quality.`,
-          context: finalContent,
-          type: 'pdf-analysis'
-        });
+      const bundle = await generatePdfStudyBundle({
+        title: rawTitle.trim(),
+        subjectId: rawSubject,
+        extractedText: extractedPdfText,
+        fileName: selectedFile.name,
+      });
 
-        if (aiResponse && aiResponse.content) {
-          const ratingMatch = aiResponse.content.match(/RATING:\s*([0-5](?:\.\d+)?)/i);
-          if (ratingMatch) {
-            rating = parseFloat(ratingMatch[1]);
-          }
-          // Extract note content - remove the RATING line from the end if it's there
-          finalContent = aiResponse.content.replace(/RATING:\s*[0-5](?:\.\d+)?/i, '').trim();
-        }
-      } catch (err) {
-        console.error('AI Analysis failed, falling back to original content:', err);
-        showToast('AI Analysis failed. Uploading raw content instead.');
-      }
+      const manualKeywords = rawKeywords
+        .split(',')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean);
+      const mergedKeywords = Array.from(new Set([...manualKeywords, ...bundle.keywords]));
 
-      const coinsEarned = Math.round(rating * 10);
+      const coinsEarned = Math.max(5, Math.min(50, Math.round(bundle.aiRating * 10)));
 
       const uploadResult = await addNote({
-        title: rawTitle,
-        content: finalContent,
+        title: rawTitle.trim(),
+        content: bundle.studyNote,
         subjectId: rawSubject,
         authorName: teacher.name,
         authorRole: 'teacher',
         authorAvatar: teacher.avatar,
         type: 'raw',
-        aiRating: rating,
+        aiRating: bundle.aiRating,
         studentRatings: [],
-        keywords: rawKeywords.split(',').map((k) => k.trim().toLowerCase()).filter(Boolean),
-        pdfData: pdfData || undefined,
-        pdfName: selectedFile ? selectedFile.name : undefined,
-        pdfFile: selectedFile || undefined,
+        keywords: mergedKeywords,
+        pdfName: selectedFile.name,
+        pdfFile: selectedFile,
+        importantQuestions: bundle.importantQuestions,
+        quiz: bundle.quiz,
+        flashcards: bundle.flashcards,
       });
-      await addCoins(coinsEarned);
-      trackEvent('teacher_upload_note', { subjectId: rawSubject, aiRating: rating, coinsEarned });
-      setAiRatingModal({ open: true, rating, coins: coinsEarned });
-      if (uploadResult.warning) {
-        showToast(`Saved locally only: ${uploadResult.warning}`);
-      } else if (selectedFile && uploadResult.pdfUploadedToStorage) {
-        showToast('PDF uploaded to cloud storage & saved!');
-      }
+
+      setCurrentDraftNote(uploadResult.note);
+      trackEvent('teacher_upload_note', {
+        subjectId: rawSubject,
+        aiRating: bundle.aiRating,
+        coinsEarned,
+        quizCount: bundle.quiz.length,
+        flashcardCount: bundle.flashcards.length,
+      });
+      setAiRatingModal({ open: true, rating: bundle.aiRating, coins: coinsEarned });
       setRawTitle('');
       setRawKeywords('');
       setSelectedFile(null);
-      setPdfData('');
       setExtractedPdfText('');
+    } catch (err: any) {
+      console.error('Upload & AI generation failed:', err);
+      showToast(err?.message || 'Failed to upload PDF and generate study materials.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -427,7 +423,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
     notes.filter((n) => n.subjectId === subjectId && n.type === 'raw').length;
 
   // Stats
-  const myNotes = notes.filter((n) => n.authorName === teacher.name);
+  const myNotes = notes.filter((n) => (profile?.id ? n.authorId === profile.id : n.authorName === teacher.name));
   const avgRating = myNotes.length > 0 ? myNotes.reduce((acc, n) => acc + n.aiRating, 0) / myNotes.length : 0;
   const totalRatings = myNotes.reduce((acc, n) => acc + n.studentRatings.length, 0);
 
@@ -524,12 +520,23 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                   <span className="font-bold text-[#2C1A12] text-sm">+{aiRatingModal.coins} Coins Earned!</span>
                 </div>
 
-                <button
-                  onClick={() => setAiRatingModal({ ...aiRatingModal, open: false })}
-                  className="w-full bg-[#684736] hover:bg-[#58392B] text-white py-3.5 rounded-xl font-bold transition-colors shadow-md cursor-pointer"
-                >
-                  Awesome, Continue
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={() => {
+                      setAiRatingModal({ ...aiRatingModal, open: false });
+                      onGenerate();
+                    }}
+                    className="flex-1 bg-[#C26D43] hover:bg-[#A85832] text-white py-3.5 px-4 rounded-xl font-bold transition-colors shadow-md cursor-pointer text-sm"
+                  >
+                    View Note, Quiz &amp; Flashcards
+                  </button>
+                  <button
+                    onClick={() => setAiRatingModal({ ...aiRatingModal, open: false })}
+                    className="flex-1 bg-[#684736] hover:bg-[#58392B] text-white py-3.5 px-4 rounded-xl font-bold transition-colors shadow-md cursor-pointer text-sm"
+                  >
+                    Stay on Dashboard
+                  </button>
+                </div>
               </div>
             </motion.div>
           </div>
@@ -908,7 +915,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                           </div>
                           <button
                             type="button"
-                            onClick={() => { setSelectedFile(null); setPdfData(''); setExtractedPdfText(''); }}
+                            onClick={() => { setSelectedFile(null); setExtractedPdfText(''); }}
                             className="p-2 hover:bg-slate-200/50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
                           >
                             <X className="w-5 h-5" />
@@ -956,7 +963,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             </>
                           ) : (
                             <>
-                              <Upload className="w-5 h-5" /> Upload & Get AI Rating
+                              <Upload className="w-5 h-5" /> Upload PDF &amp; Generate Study Kit
                             </>
                           )}
                         </button>
@@ -1010,6 +1017,16 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                                   <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Students</p>
                                   {n.studentRatings.length > 0 ? renderStars(Math.round(avgStudentRating * 10) / 10) : <span className="text-xs text-slate-300">No ratings</span>}
                                 </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCurrentDraftNote(n);
+                                    onGenerate();
+                                  }}
+                                  className="px-3.5 py-2 rounded-xl bg-[#F5EFE6] hover:bg-[#EDE4D8] text-[#2C1A12] text-xs font-bold border border-[#E5DACB] transition-colors cursor-pointer"
+                                >
+                                  Review Kit
+                                </button>
                               </div>
                             </div>
                           );
