@@ -194,6 +194,67 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 const OAUTH_PENDING_ROLE_KEY = 'mindmerge_pending_oauth_role';
+const SESSION_STARTED_AT_KEY = 'mindmerge_auth_started_at';
+const SESSION_LAST_ACTIVE_KEY = 'mindmerge_auth_last_active_at';
+
+export const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours of inactivity
+export const MAX_SESSION_DURATION_MS = 12 * 60 * 60 * 1000; // 12 hours absolute max (< 1 day)
+
+export function isSessionExpired({
+  now = Date.now(),
+  startedAt,
+  lastActiveAt,
+  lastSignInAt,
+}: {
+  now?: number;
+  startedAt: number | null;
+  lastActiveAt: number | null;
+  lastSignInAt: number | null;
+}): 'idle' | 'max_age' | null {
+  if (lastActiveAt !== null && Number.isFinite(lastActiveAt) && now - lastActiveAt >= IDLE_TIMEOUT_MS) {
+    return 'idle';
+  }
+  const effectiveStart =
+    startedAt !== null && Number.isFinite(startedAt)
+      ? startedAt
+      : lastSignInAt !== null && Number.isFinite(lastSignInAt)
+      ? lastSignInAt
+      : null;
+
+  if (effectiveStart !== null && now - effectiveStart >= MAX_SESSION_DURATION_MS) {
+    return 'max_age';
+  }
+  return null;
+}
+
+function readTimestamp(key: string): number | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeTimestamp(key: string, value: number) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {}
+}
+
+function clearSessionTimestamps() {
+  try {
+    localStorage.removeItem(SESSION_STARTED_AT_KEY);
+    localStorage.removeItem(SESSION_LAST_ACTIVE_KEY);
+  } catch {}
+}
+
+function markSessionStarted(now = Date.now()) {
+  writeTimestamp(SESSION_STARTED_AT_KEY, now);
+  writeTimestamp(SESSION_LAST_ACTIVE_KEY, now);
+}
 
 // ─── Provider ───────────────────────────────────────────────────
 export function AppContextProvider({ children }: { children: React.ReactNode }) {
@@ -325,9 +386,49 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
 
     let active = true;
 
+    const expireAndSignOut = async (reason: 'idle' | 'max_age') => {
+      clearSessionTimestamps();
+      try {
+        sessionStorage.removeItem('mindmerge_app_stage');
+      } catch {}
+      await supabase.auth.signOut().catch(() => {});
+      if (!active) return;
+      setUser(null);
+      setProfile(null);
+      setCurrentDraftNote(null);
+      setAuthNotice(
+        reason === 'idle'
+          ? 'You were logged out due to inactivity. Please sign in again.'
+          : 'Your session expired after 12 hours. Please sign in again.'
+      );
+    };
+
     const syncSession = async (sessionUser: any | null) => {
       if (!active) return;
       if (sessionUser) {
+        const lastSignInMs = sessionUser.last_sign_in_at
+          ? Date.parse(sessionUser.last_sign_in_at)
+          : null;
+        const expiredReason = isSessionExpired({
+          startedAt: readTimestamp(SESSION_STARTED_AT_KEY),
+          lastActiveAt: readTimestamp(SESSION_LAST_ACTIVE_KEY),
+          lastSignInAt: Number.isFinite(lastSignInMs) ? lastSignInMs : null,
+        });
+        if (expiredReason) {
+          await expireAndSignOut(expiredReason);
+          if (active) setLoading(false);
+          return;
+        }
+
+        if (readTimestamp(SESSION_STARTED_AT_KEY) === null) {
+          const initialStart =
+            lastSignInMs && Number.isFinite(lastSignInMs) ? lastSignInMs : Date.now();
+          writeTimestamp(SESSION_STARTED_AT_KEY, initialStart);
+        }
+        if (readTimestamp(SESSION_LAST_ACTIVE_KEY) === null) {
+          writeTimestamp(SESSION_LAST_ACTIVE_KEY, Date.now());
+        }
+
         setUser(sessionUser);
         let prof = await fetchProfileById(sessionUser);
         if (prof && prof.role_selected === false) {
@@ -858,6 +959,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
       }
 
       setUser(data.user);
+      markSessionStarted();
       const prof = await fetchProfileById(data.user);
       setProfile(prof);
       await refreshNotes();
@@ -917,6 +1019,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
 
       if (data.user && data.session) {
         setUser(data.user);
+        markSessionStarted();
         const prof = await fetchProfileById(data.user);
         setProfile(prof);
         await refreshNotes();
@@ -945,6 +1048,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
     if (!supabase) {
       return { error: { message: 'Supabase is not configured.' } };
     }
+    clearSessionTimestamps();
     try {
       if (preferredRole) {
         localStorage.setItem(OAUTH_PENDING_ROLE_KEY, preferredRole);
@@ -982,6 +1086,7 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const logout = useCallback(async () => {
+    clearSessionTimestamps();
     if (supabase) {
       await supabase.auth.signOut();
     }
@@ -992,6 +1097,68 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
       sessionStorage.removeItem('mindmerge_app_stage');
     } catch {}
   }, []);
+
+  // Automatically log out active sessions on idle timeout or max session age
+  useEffect(() => {
+    if (!user || !supabase) return;
+
+    let lastActivityWrite = 0;
+
+    const checkAndExpireIfNeeded = async (): Promise<boolean> => {
+      const lastSignInMs = user.last_sign_in_at ? Date.parse(user.last_sign_in_at) : null;
+      const reason = isSessionExpired({
+        startedAt: readTimestamp(SESSION_STARTED_AT_KEY),
+        lastActiveAt: readTimestamp(SESSION_LAST_ACTIVE_KEY),
+        lastSignInAt: Number.isFinite(lastSignInMs) ? lastSignInMs : null,
+      });
+
+      if (!reason) return false;
+
+      clearSessionTimestamps();
+      try {
+        sessionStorage.removeItem('mindmerge_app_stage');
+      } catch {}
+      await supabase?.auth.signOut().catch(() => {});
+      setUser(null);
+      setProfile(null);
+      setCurrentDraftNote(null);
+      setAuthNotice(
+        reason === 'idle'
+          ? 'You were logged out due to inactivity. Please sign in again.'
+          : 'Your session expired after 12 hours. Please sign in again.'
+      );
+      return true;
+    };
+
+    const handleActivity = async () => {
+      if (await checkAndExpireIfNeeded()) return;
+      const now = Date.now();
+      if (now - lastActivityWrite >= 30_000) {
+        lastActivityWrite = now;
+        writeTimestamp(SESSION_LAST_ACTIVE_KEY, now);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void checkAndExpireIfNeeded();
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((evt) => window.addEventListener(evt, handleActivity, { passive: true }));
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const intervalId = window.setInterval(() => {
+      void checkAndExpireIfNeeded();
+    }, 60_000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, handleActivity));
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, [user]);
 
   return (
     <AppContext.Provider

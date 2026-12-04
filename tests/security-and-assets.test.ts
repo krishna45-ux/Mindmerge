@@ -1,6 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+import {
+  IDLE_TIMEOUT_MS,
+  MAX_SESSION_DURATION_MS,
+  isSessionExpired,
+} from '../src/context/AppContext';
 
 const ROOT = process.cwd();
 
@@ -120,6 +125,51 @@ describe('Production Security, Configuration & Asset Budget Checks', () => {
     );
     expect(teacherDash).toContain('SubjectSelector');
     expect(studentHub).toContain('SubjectSelector');
+  });
+
+  it('expires sessions after idle timeout or max session age (< 1 day)', () => {
+    const now = 1_700_000_000_000;
+    expect(MAX_SESSION_DURATION_MS).toBeLessThan(24 * 60 * 60 * 1000);
+
+    // Active recent session stays logged in
+    expect(
+      isSessionExpired({
+        now,
+        startedAt: now - 30 * 60 * 1000,
+        lastActiveAt: now - 5 * 60 * 1000,
+        lastSignInAt: now - 30 * 60 * 1000,
+      })
+    ).toBeNull();
+
+    // Idle past IDLE_TIMEOUT_MS triggers idle logout
+    expect(
+      isSessionExpired({
+        now,
+        startedAt: now - IDLE_TIMEOUT_MS - 1000,
+        lastActiveAt: now - IDLE_TIMEOUT_MS,
+        lastSignInAt: now - IDLE_TIMEOUT_MS - 1000,
+      })
+    ).toBe('idle');
+
+    // Active past MAX_SESSION_DURATION_MS triggers max_age logout
+    expect(
+      isSessionExpired({
+        now,
+        startedAt: now - MAX_SESSION_DURATION_MS,
+        lastActiveAt: now - 1000,
+        lastSignInAt: now - MAX_SESSION_DURATION_MS,
+      })
+    ).toBe('max_age');
+
+    // Legacy session without startedAt but lastSignInAt > 1 day ago logs out immediately
+    expect(
+      isSessionExpired({
+        now,
+        startedAt: null,
+        lastActiveAt: null,
+        lastSignInAt: now - 24 * 60 * 60 * 1000,
+      })
+    ).toBe('max_age');
   });
 
   it('keeps all static assets in public/ at or under 260 KB', () => {
