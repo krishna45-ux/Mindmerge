@@ -107,7 +107,7 @@ export default function SubjectSelector({
               onChange={(e) => onCustomNameChange(e.target.value)}
               placeholder="e.g., Operating Systems, Organic Chemistry..."
               maxLength={80}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-white text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43]"
+              className="flex-1 px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-white text-[#2C1A12] text-base sm:text-sm focus:outline-none focus:border-[#C26D43]"
             />
             <button
               type="button"

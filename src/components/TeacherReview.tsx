@@ -73,7 +73,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
 
   if (!currentDraftNote) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-[#FAF7F2] font-sans">
+      <div className="flex flex-col items-center justify-center min-h-dvh p-6 text-center bg-[#FAF7F2] font-sans">
         <RefreshCw className="w-10 h-10 text-[#C26D43] animate-spin mb-4" />
         <p className="text-[#6D6056] font-medium">No active draft found. Please generate a master note first.</p>
         <button 
@@ -447,7 +447,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
       initial={{ opacity: 0 }} 
       animate={{ opacity: 1 }} 
       exit={{ opacity: 0 }}
-      className="flex flex-col h-screen font-sans text-[#2C1A12] bg-[#FAF7F2] relative"
+      className="flex flex-col h-dvh font-sans text-[#2C1A12] bg-[#FAF7F2] relative overflow-hidden"
     >
       <a href="#main-content" className="skip-link">
         Skip to main content
@@ -459,30 +459,30 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
             initial={{ opacity: 0, y: 50, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: 50, x: '-50%' }}
-            className="fixed bottom-24 left-1/2 z-50 bg-[#2C1A12] text-white px-6 py-3 rounded-full shadow-xl font-medium flex items-center gap-2 border border-[#3E261B]"
+            className="fixed bottom-28 sm:bottom-24 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] bg-[#2C1A12] text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl sm:rounded-full shadow-xl font-medium text-xs sm:text-sm flex items-center gap-2 border border-[#3E261B]"
           >
-            <CheckCircle2 className="w-5 h-5 text-[#C26D43]" />
-            {toastMessage}
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-[#C26D43] shrink-0" />
+            <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
       
       {/* Header */}
-      <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#EDE4D8] flex items-center justify-between px-4 md:px-8 shrink-0 sticky top-0 z-20">
-        <div className="flex items-center gap-4 md:gap-6">
-          <h1 className="font-serif text-xl font-bold flex items-center gap-2 text-[#2C1A12]">
+      <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#EDE4D8] flex items-center justify-between px-3 sm:px-4 md:px-8 shrink-0 sticky top-0 z-20 gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0">
+          <h1 className="font-serif text-base sm:text-xl font-bold flex items-center gap-2 text-[#2C1A12] whitespace-nowrap">
             <span>MindMerge AI</span>
           </h1>
           <div className="h-5 w-px bg-[#EDE4D8] hidden sm:block"></div>
-          <h2 className="text-sm font-semibold text-[#6D6056]">Review & Publish</h2>
-          <span className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5EFE6] border border-[#E5DACB] text-[#2C1A12] text-xs font-semibold">Step 2 of 3</span>
+          <h2 className="text-xs sm:text-sm font-semibold text-[#6D6056] truncate">Review &amp; Publish</h2>
+          <span className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5EFE6] border border-[#E5DACB] text-[#2C1A12] text-xs font-semibold shrink-0">Step 2 of 3</span>
         </div>
-        <div className="flex items-center gap-3 md:gap-5">
-          <button className="relative p-2 text-[#8A7D73] hover:text-[#2C1A12] hover:bg-[#FAF7F2] rounded-full transition-colors">
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-5 shrink-0">
+          <button className="relative p-1.5 sm:p-2 text-[#8A7D73] hover:text-[#2C1A12] hover:bg-[#FAF7F2] rounded-full transition-colors">
             <Bell className="w-5 h-5" />
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#C26D43] rounded-full animate-pulse"></span>
           </button>
-          <div className="flex items-center gap-3 pl-3 md:pl-5 border-l border-[#EDE4D8]">
+          <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 md:pl-5 border-l border-[#EDE4D8]">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-bold text-[#2C1A12] leading-none">{teacher.name}</p>
               <p className="text-xs text-[#8A7D73] mt-1">Faculty Member</p>
@@ -493,7 +493,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
       </header>
 
       {/* Main Content - Split Screen */}
-      <main id="main-content" className="flex-1 flex flex-col lg:flex-row overflow-hidden p-4 md:p-6 gap-4 md:gap-6 relative">
+      <main id="main-content" className="flex-1 flex flex-col lg:flex-row overflow-hidden p-3 sm:p-4 md:p-6 gap-3 sm:gap-4 md:gap-6 relative min-h-0">
         
         {/* Mobile Sources Toggle */}
         <div className="lg:hidden bg-white rounded-2xl border border-[#EDE4D8] shadow-sm overflow-hidden shrink-0">
@@ -564,12 +564,12 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
         </aside>
 
         {/* Right Panel - Editor */}
-        <section className="flex-1 flex flex-col bg-white rounded-3xl border border-[#EDE4D8] shadow-sm overflow-hidden relative min-h-[500px]">
+        <section className="flex-1 flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-[#EDE4D8] shadow-sm overflow-hidden relative min-h-0">
           
           {/* Editor Header */}
           <div className="p-4 md:p-8 pb-0 border-b border-[#EDE4D8] bg-[#FAF7F2]/40 shrink-0">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="px-2.5 py-1 bg-[#F5EFE6] text-[#C26D43] text-xs font-bold rounded-lg border border-[#E5DACB] uppercase tracking-wide">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2.5 sm:mb-3">
+              <span className="px-2.5 py-1 bg-[#F5EFE6] text-[#C26D43] text-[11px] sm:text-xs font-bold rounded-lg border border-[#E5DACB] uppercase tracking-wide">
                 AI Master Draft
               </span>
               <h3 className="text-xs font-semibold text-[#8A7D73]">Curated from {sourceNotes.length} source materials</h3>
@@ -581,59 +581,59 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
                   type="text" 
                   value={noteTitle} 
                   onChange={(e) => setNoteTitle(e.target.value)}
-                  className="w-full text-2xl font-serif font-bold text-[#2C1A12] p-2.5 border border-[#EDE4D8] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43]" 
+                  className="w-full text-xl sm:text-2xl font-serif font-bold text-[#2C1A12] p-2.5 border border-[#EDE4D8] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43]" 
                 />
               </div>
             ) : (
-              <h2 className="text-2xl md:text-3xl font-serif font-bold text-[#2C1A12] mb-6 md:mb-8 tracking-tight">{currentDraftNote.title}</h2>
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-[#2C1A12] mb-4 sm:mb-6 md:mb-8 tracking-tight break-words">{currentDraftNote.title}</h2>
             )}
             
             {/* Editor Tabs */}
-            <div className="flex gap-2 bg-[#FAF7F2] p-1.5 rounded-2xl border border-[#EDE4D8] overflow-x-auto">
+            <div className="flex gap-1.5 sm:gap-2 bg-[#FAF7F2] p-1 sm:p-1.5 rounded-2xl border border-[#EDE4D8] overflow-x-auto hide-scrollbar">
               <button 
                 onClick={() => setActiveTab('master-note')}
-                className={`px-4 py-2.5 text-sm font-bold whitespace-nowrap rounded-xl transition-all cursor-pointer ${activeTab === 'master-note' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
+                className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap rounded-xl transition-all cursor-pointer shrink-0 ${activeTab === 'master-note' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
               >
                 Master Note
               </button>
               <button 
                 onClick={() => setActiveTab('important-questions')}
-                className={`px-4 py-2.5 text-sm font-bold whitespace-nowrap rounded-xl transition-all cursor-pointer ${activeTab === 'important-questions' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
+                className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap rounded-xl transition-all cursor-pointer shrink-0 ${activeTab === 'important-questions' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
               >
                 Important Questions ({currentDraftNote.importantQuestions?.length || 0})
               </button>
               <button 
                 onClick={() => setActiveTab('quiz-flashcards')}
-                className={`px-4 py-2.5 text-sm font-bold whitespace-nowrap rounded-xl transition-all cursor-pointer ${activeTab === 'quiz-flashcards' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
+                className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap rounded-xl transition-all cursor-pointer shrink-0 ${activeTab === 'quiz-flashcards' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
               >
-                Quiz & Flashcards ({currentDraftNote.quiz?.length || 0} / {currentDraftNote.flashcards?.length || 0})
+                Quiz &amp; Flashcards ({currentDraftNote.quiz?.length || 0} / {currentDraftNote.flashcards?.length || 0})
               </button>
             </div>
           </div>
 
           {/* Editor Content */}
-          <div className="flex-1 overflow-y-auto p-4 md:p-8 max-w-4xl mx-auto w-full pb-36">
+          <div className="flex-1 overflow-y-auto p-4 md:p-8 max-w-4xl mx-auto w-full pb-40 sm:pb-32">
             
             {activeTab === 'master-note' && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#EDE4D8]">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-[#C26D43]" />
-                    <h3 className="font-serif text-xl font-bold text-[#2C1A12]">Synthesized Study Note</h3>
+                    <h3 className="font-serif text-lg sm:text-xl font-bold text-[#2C1A12]">Synthesized Study Note</h3>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {/* View Switcher */}
                     <div className="flex items-center bg-[#FAF7F2] border border-[#EDE4D8] p-1 rounded-xl text-xs font-bold">
                       <button
                         onClick={() => setMarkdownView('formatted')}
-                        className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${markdownView === 'formatted' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#8A7D73] hover:text-[#2C1A12]'}`}
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${markdownView === 'formatted' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#8A7D73] hover:text-[#2C1A12]'}`}
                       >
                         <Eye className="w-3.5 h-3.5 text-[#C26D43]" /> Formatted
                       </button>
                       <button
                         onClick={() => setMarkdownView('raw')}
-                        className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${markdownView === 'raw' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#8A7D73] hover:text-[#2C1A12]'}`}
+                        className={`px-2.5 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${markdownView === 'raw' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#8A7D73] hover:text-[#2C1A12]'}`}
                       >
                         <Code className="w-3.5 h-3.5 text-[#C26D43]" /> Raw Markdown
                       </button>
@@ -659,24 +659,24 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
 
                 {isEditingNote ? (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between text-xs text-[#8A7D73]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8A7D73]">
                       <span>Markdown supported: # Headings, **bold**, *italic*, - lists, `code`, ```blocks```</span>
                       <span className="font-mono">{noteContent.length} characters</span>
                     </div>
                     <textarea 
                       value={noteContent}
                       onChange={(e) => setNoteContent(e.target.value)}
-                      rows={18}
-                      className="w-full p-5 border border-[#EDE4D8] bg-[#FAF7F2]/40 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] font-mono text-sm leading-relaxed text-[#2C1A12]"
+                      rows={16}
+                      className="w-full p-4 sm:p-5 border border-[#EDE4D8] bg-[#FAF7F2]/40 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] font-mono text-base sm:text-sm leading-relaxed text-[#2C1A12]"
                     />
                   </div>
                 ) : (
                   markdownView === 'formatted' ? (
-                    <div className="bg-[#FAF7F2]/40 border border-[#EDE4D8] rounded-3xl p-6 md:p-10 shadow-xs">
+                    <div className="bg-[#FAF7F2]/40 border border-[#EDE4D8] rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-10 shadow-xs break-words">
                       {renderFormattedMarkdown(currentDraftNote.content)}
                     </div>
                   ) : (
-                    <pre className="bg-[#2C1A12] text-[#FAF7F2] border border-[#3E261B] rounded-2xl p-6 overflow-x-auto font-mono text-xs leading-relaxed">
+                    <pre className="bg-[#2C1A12] text-[#FAF7F2] border border-[#3E261B] rounded-2xl p-4 sm:p-6 overflow-x-auto font-mono text-xs leading-relaxed">
                       <code>{currentDraftNote.content}</code>
                     </pre>
                   )
@@ -686,15 +686,15 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
 
             {activeTab === 'important-questions' && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-serif text-xl font-bold text-[#2C1A12]">High-Yield Exam Questions</h3>
+                    <h3 className="font-serif text-lg sm:text-xl font-bold text-[#2C1A12]">High-Yield Exam Questions</h3>
                     <p className="text-xs text-[#8A7D73] mt-0.5">Key conceptual review questions synthesized from lecture topics.</p>
                   </div>
                   {!showAddQuestion && (
                     <button 
                       onClick={() => setShowAddQuestion(true)} 
-                      className="px-4 py-2 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="self-start sm:self-auto px-4 py-2 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Question
                     </button>
@@ -739,7 +739,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
                             <button onClick={() => handleDeleteQuestion(idx)} title="Delete Question" className="p-1.5 text-[#8A7D73] hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                           </div>
                         </div>
-                        <p className="text-sm text-[#4A3B32] leading-relaxed pl-6 border-l-2 border-[#EDE4D8]">{q.answer}</p>
+                        <p className="text-sm text-[#4A3B32] leading-relaxed pl-3 sm:pl-6 border-l-2 border-[#EDE4D8]">{q.answer}</p>
                       </>
                     )}
                   </div>
@@ -775,7 +775,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-10">
                 {/* ── Flashcards ── */}
                 <div>
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                       <h3 className="font-serif text-lg font-bold text-[#2C1A12] flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-[#C26D43]" /> Study Flashcards
@@ -785,7 +785,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
                     {!showAddFlashcard && (
                       <button
                         onClick={() => setShowAddFlashcard(true)}
-                        className="px-3.5 py-2 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                        className="self-start sm:self-auto px-3.5 py-2 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add Flashcard
                       </button>
@@ -826,7 +826,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {(currentDraftNote.flashcards || []).map((fc, idx) => (
-                      <div key={idx} className="relative aspect-video" style={{ minHeight: '170px' }}>
+                      <div key={idx} className="relative min-h-[210px] sm:aspect-video sm:min-h-[170px]">
                         {editingFlashcard === idx ? (
                           <div className="absolute inset-0 bg-white border-2 border-[#C26D43] rounded-2xl p-4 flex flex-col gap-2.5 shadow-sm z-10">
                             <input 
@@ -857,7 +857,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
                               animate={{ rotateY: flippedCards[idx] ? 180 : 0 }}
                             >
                               {/* Front */}
-                              <div className="absolute inset-0 backface-hidden bg-gradient-to-br from-white to-[#F5EFE6] border border-[#EDE4D8] rounded-2xl p-5 flex flex-col justify-center items-center text-center shadow-xs hover:border-[#C26D43]/40 transition-all">
+                              <div className="absolute inset-0 backface-hidden bg-gradient-to-br from-white to-[#F5EFE6] border border-[#EDE4D8] rounded-2xl p-4 sm:p-5 pt-10 flex flex-col justify-center items-center text-center shadow-xs hover:border-[#C26D43]/40 transition-all overflow-y-auto">
                                 <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
                                   <button 
                                     onClick={(e) => { e.stopPropagation(); handleEditFlashcardStart(idx); }} 
@@ -879,7 +879,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
                               </div>
                               {/* Back */}
                               <div 
-                                className="absolute inset-0 backface-hidden bg-[#2C1A12] border border-[#3E261B] rounded-2xl p-5 flex flex-col justify-center items-center text-center shadow-md" 
+                                className="absolute inset-0 backface-hidden bg-[#2C1A12] border border-[#3E261B] rounded-2xl p-4 sm:p-5 pt-10 flex flex-col justify-center items-center text-center shadow-md overflow-y-auto" 
                                 style={{ transform: 'rotateY(180deg)' }}
                               >
                                 <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
@@ -911,7 +911,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
                 
                 {/* ── Practice Quiz ── */}
                 <div className="pt-6 border-t border-[#EDE4D8]">
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                       <h3 className="font-serif text-lg font-bold text-[#2C1A12] flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-[#C26D43]" /> Practice Quiz (MCQs)
@@ -921,7 +921,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
                     {!showAddQuiz && (
                       <button
                         onClick={() => setShowAddQuiz(true)}
-                        className="px-3.5 py-2 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                        className="self-start sm:self-auto px-3.5 py-2 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add Quiz Question
                       </button>
@@ -1074,12 +1074,12 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
           </div>
 
           {/* Floating Actions */}
-          <div className="absolute bottom-0 inset-x-0 p-4 md:p-6 bg-white/95 backdrop-blur-xl border-t border-[#EDE4D8] flex items-center justify-end gap-3 md:gap-4 z-10 shadow-lg">
-            <div className="pointer-events-auto flex items-center gap-3 md:gap-4 w-full sm:w-auto">
+          <div className="absolute bottom-0 inset-x-0 p-3 sm:p-4 md:p-6 bg-white/95 backdrop-blur-xl border-t border-[#EDE4D8] flex items-center justify-end z-10 shadow-lg">
+            <div className="pointer-events-auto grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 md:gap-4 w-full sm:w-auto">
               <button 
                 onClick={onBack} 
                 disabled={isRegenerating}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 md:px-5 py-3 bg-white border border-[#EDE4D8] text-[#6D6056] rounded-xl font-bold hover:bg-[#FAF7F2] hover:text-[#2C1A12] shadow-xs transition-all text-sm disabled:opacity-50 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-white border border-[#EDE4D8] text-[#6D6056] rounded-xl font-bold hover:bg-[#FAF7F2] hover:text-[#2C1A12] shadow-xs transition-all text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
               >
                 <X className="w-4 h-4" /> <span className="hidden sm:inline">Back to Upload</span>
                 <span className="sm:hidden">Back</span>
@@ -1088,7 +1088,7 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
               <button 
                 onClick={handleRegenerateClick} 
                 disabled={isRegenerating}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 md:px-5 py-3 bg-white border border-[#EDE4D8] text-[#6D6056] rounded-xl font-bold hover:bg-[#FAF7F2] hover:text-[#2C1A12] shadow-xs transition-all text-sm disabled:opacity-50 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-white border border-[#EDE4D8] text-[#6D6056] rounded-xl font-bold hover:bg-[#FAF7F2] hover:text-[#2C1A12] shadow-xs transition-all text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 text-[#C26D43] ${isRegenerating ? 'animate-spin' : ''}`} /> 
                 <span>{isRegenerating ? 'Regenerating...' : 'Regenerate'}</span>
@@ -1097,10 +1097,10 @@ export default function TeacherReview({ onPublish, onBack }: TeacherReviewProps)
               <button 
                 onClick={handlePublishClick}
                 disabled={isRegenerating}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#684736] hover:bg-[#58392B] text-white px-6 md:px-8 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-95 text-sm md:text-base disabled:opacity-50 cursor-pointer"
+                className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 bg-[#684736] hover:bg-[#58392B] text-white px-5 sm:px-6 md:px-8 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-95 text-sm md:text-base disabled:opacity-50 cursor-pointer"
               >
                 <CheckCircle2 className="w-5 h-5 text-[#F6C2A7]" />
-                Publish & Distribute
+                Publish &amp; Distribute
               </button>
             </div>
           </div>

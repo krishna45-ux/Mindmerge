@@ -95,8 +95,8 @@ function AppContent() {
 
   if (!loading && user && profile && profile.role_selected === false) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] text-[#2C1A12] flex items-center justify-center p-4">
-        <div className="w-full max-w-lg bg-white border border-[#EDE4D8] rounded-3xl shadow-xl p-8 space-y-6">
+      <div className="min-h-dvh bg-[#FAF7F2] text-[#2C1A12] flex items-center justify-center p-4">
+        <div className="w-full max-w-lg bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl shadow-xl p-6 sm:p-8 space-y-6">
           <div className="space-y-2 text-center">
             <div className="w-12 h-12 rounded-2xl bg-[#F5EFE6] border border-[#E2D5C3] flex items-center justify-center mx-auto">
               <BookOpen className="w-6 h-6 text-[#C26D43]" />
@@ -210,7 +210,7 @@ function AppContent() {
 
       {/* Development-only Navigation — hidden in production builds */}
       {import.meta.env.DEV && (
-        <div className="fixed bottom-4 right-4 flex gap-1 z-50 bg-white/90 backdrop-blur-md p-1.5 rounded-full shadow-xl border border-[#EDE4D8]">
+        <div className="fixed bottom-3 right-3 max-w-[calc(100vw-1.5rem)] overflow-x-auto hide-scrollbar flex gap-1 z-50 bg-white/90 backdrop-blur-md p-1.5 rounded-full shadow-xl border border-[#EDE4D8]">
           {stages.map((s) => (
             <button
               key={s.key}

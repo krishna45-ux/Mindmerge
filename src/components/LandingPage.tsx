@@ -298,7 +298,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
             >
               <BookOpen className="w-4 h-4 text-[#2C1A12]" />
             </motion.div>
-            <span className="font-serif text-lg sm:text-2xl font-bold tracking-tight text-[#2C1A12] drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)] truncate">
+            <span className="font-serif text-base sm:text-2xl font-bold tracking-tight text-[#2C1A12] drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)] truncate">
               MindMerge AI
             </span>
           </motion.a>
@@ -415,7 +415,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
           Full-bleed morning sunlit study desk with scroll parallax & staggered typography
       ══════════════════════════════════════════════════════════ */}
       <main id="main-content" className="flex-1">
-        <section className="w-full relative min-h-[580px] sm:min-h-[620px] lg:min-h-[660px] flex items-center overflow-hidden pt-18 sm:pt-20 lg:pt-22 pb-10 sm:pb-12 bg-[#EDE4D8]">
+        <section className="w-full relative min-h-[540px] sm:min-h-[620px] lg:min-h-[660px] flex items-center overflow-hidden pt-20 sm:pt-20 lg:pt-22 pb-10 sm:pb-12 bg-[#EDE4D8]">
           {/* Mobile portrait photography background */}
           <motion.img
             style={{ y: heroY, scale: heroScale }}
@@ -480,7 +480,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
               </motion.div>
 
               {/* Main Headline - Line-by-line masked cinematic reveal */}
-              <h1 className="font-serif text-[32px] xs:text-4xl sm:text-4xl md:text-[42px] lg:text-[46px] font-bold tracking-tight text-[#2C1A12] leading-[1.14] sm:leading-[1.12] mb-3.5 sm:mb-4.5">
+              <h1 className="font-serif text-[30px] sm:text-4xl md:text-[42px] lg:text-[46px] font-bold tracking-tight text-[#2C1A12] leading-[1.14] sm:leading-[1.12] mb-3.5 sm:mb-4.5">
                 <span className="block overflow-hidden pb-0.5">
                   <motion.span
                     className="block"
@@ -572,7 +572,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
         {/* ══════════════════════════════════════════════════════════
             3. ROLE WORKSPACES: Dedicated Portals for Teachers & Students
         ══════════════════════════════════════════════════════════ */}
-        <section className="px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <section className="px-4 sm:px-6 lg:px-8 py-12 lg:py-16 overflow-hidden">
           <div className="max-w-7xl mx-auto">
             {/* Section Header */}
             <motion.div
@@ -626,7 +626,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                     <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-[#C26D43] bg-[#F5EFE6] px-2.5 sm:px-3 py-1 rounded-full border border-[#E5DACB] whitespace-nowrap shrink-0 shadow-xs">
                       Faculty & Educators
                     </span>
-                    <span className="text-[11px] sm:text-xs text-[#8A7D73] font-medium whitespace-nowrap">Step 1 &bull; Synthesis & Review</span>
+                    <span className="text-[11px] sm:text-xs text-[#8A7D73] font-medium">Step 1 &bull; Synthesis &amp; Review</span>
                   </div>
                   <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#2C1A12] mb-2.5">
                     For Teachers
@@ -682,7 +682,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                     <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-[#C26D43] bg-[#F5EFE6] px-2.5 sm:px-3 py-1 rounded-full border border-[#E5DACB] whitespace-nowrap shrink-0 shadow-xs">
                       Learners & Classes
                     </span>
-                    <span className="text-[11px] sm:text-xs text-[#8A7D73] font-medium whitespace-nowrap">Step 2 &bull; Active Recall</span>
+                    <span className="text-[11px] sm:text-xs text-[#8A7D73] font-medium">Step 2 &bull; Active Recall</span>
                   </div>
                   <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#2C1A12] mb-2.5">
                     For Students
@@ -780,7 +780,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                 <Sparkles className="w-3.5 h-3.5 text-[#C26D43]" />
                 Crafted for Clarity
               </span>
-              <h2 className="font-serif text-3xl sm:text-5xl font-bold text-[#2C1A12] tracking-tight mb-4">
+              <h2 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-[#2C1A12] tracking-tight mb-4">
                 Everything required for effective teaching and learning
               </h2>
               <p className="text-sm sm:text-base text-[#6D6056] leading-relaxed">
@@ -796,7 +796,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ y: -8, boxShadow: "0 16px 32px -10px rgba(44,26,18,0.08)" }}
-                className="bg-white border border-[#EDE4D8] rounded-3xl p-8 shadow-sm transition-all duration-300 group flex flex-col justify-between"
+                className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-sm transition-all duration-300 group flex flex-col justify-between"
               >
                 <div>
                   <motion.div
@@ -823,7 +823,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ y: -8, boxShadow: "0 16px 32px -10px rgba(44,26,18,0.08)" }}
-                className="bg-white border border-[#EDE4D8] rounded-3xl p-8 shadow-sm transition-all duration-300 group flex flex-col justify-between"
+                className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-sm transition-all duration-300 group flex flex-col justify-between"
               >
                 <div>
                   <motion.div
@@ -850,7 +850,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ y: -8, boxShadow: "0 16px 32px -10px rgba(44,26,18,0.08)" }}
-                className="bg-white border border-[#EDE4D8] rounded-3xl p-8 shadow-sm transition-all duration-300 group flex flex-col justify-between"
+                className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-sm transition-all duration-300 group flex flex-col justify-between"
               >
                 <div>
                   <motion.div
@@ -876,7 +876,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
         {/* ══════════════════════════════════════════════════════════
             5. COMMUNITY TESTIMONIALS
         ══════════════════════════════════════════════════════════ */}
-        <section id="testimonials" className="px-4 sm:px-6 lg:px-8 py-16 bg-[#F5EFE6]/50 border-y border-[#EDE4D8]">
+        <section id="testimonials" className="px-4 sm:px-6 lg:px-8 py-16 bg-[#F5EFE6]/50 border-y border-[#EDE4D8] overflow-hidden">
           <div className="max-w-7xl mx-auto">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
@@ -978,7 +978,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                   >
                     <button
                       onClick={() => setOpenFaq(isOpen ? null : index)}
-                      className="w-full text-left px-6 py-5 flex items-center justify-between gap-4 font-serif text-lg font-bold text-[#2C1A12] hover:text-[#C26D43] transition-colors focus:outline-none cursor-pointer"
+                      className="w-full text-left px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3 sm:gap-4 font-serif text-base sm:text-lg font-bold text-[#2C1A12] hover:text-[#C26D43] transition-colors focus:outline-none cursor-pointer"
                     >
                       <span>{faq.question}</span>
                       <motion.div
@@ -999,7 +999,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                           className="overflow-hidden"
                         >
-                          <div className="px-6 pb-5 pt-1 text-sm text-[#6D6056] leading-relaxed border-t border-[#F5EFE6]">
+                          <div className="px-4 sm:px-6 pb-4 sm:pb-5 pt-1 text-sm text-[#6D6056] leading-relaxed border-t border-[#F5EFE6]">
                             {faq.answer}
                           </div>
                         </motion.div>
@@ -1101,10 +1101,10 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
         transition={{ duration: 0.6 }}
         className="bg-[#F5EFE6] border-t border-[#EDE4D8] mt-12 py-14"
       >
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 sm:gap-8 mb-12">
             {/* Brand Col */}
-            <div className="col-span-2">
+            <div className="col-span-2 sm:col-span-3 md:col-span-2">
               <div className="flex items-center gap-2.5 mb-3">
                 <motion.div
                   whileHover={{ rotate: [0, -10, 10, 0] }}
@@ -1178,7 +1178,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
       ══════════════════════════════════════════════════════════ */}
       <AnimatePresence>
         {showAuthModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center px-3 sm:px-4 py-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1191,11 +1191,11 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 16 }}
-              className="relative w-[calc(100vw-32px)] max-w-md max-h-[90vh] overflow-y-auto bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl shadow-2xl p-6 sm:p-8"
+              className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl shadow-2xl p-5 sm:p-8"
             >
               <button
                 onClick={() => setShowAuthModal(false)}
-                className="absolute top-6 right-6 text-[#8A7D73] hover:text-[#2C1A12] transition-colors p-1 rounded-lg"
+                className="absolute top-4 right-4 sm:top-6 sm:right-6 text-[#8A7D73] hover:text-[#2C1A12] transition-colors p-1 rounded-lg"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -1341,7 +1341,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="e.g. Ananya Sharma"
-                          className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
+                          className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-base sm:text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
                         />
                       </div>
                     )}
@@ -1354,7 +1354,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@institution.edu"
-                        className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
+                        className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-base sm:text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
                       />
                     </div>
 
@@ -1367,7 +1367,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
+                        className="w-full px-4 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] text-[#2C1A12] text-base sm:text-sm focus:outline-none focus:border-[#C26D43] transition-colors"
                       />
                     </div>
 
@@ -1450,7 +1450,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
         {legalModal && (() => {
           const legal = getLegalContent(legalModal);
           return (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+            <div className="fixed inset-0 z-[100] flex items-center justify-center px-3 sm:px-4 py-4">
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -1463,7 +1463,7 @@ export default function LandingPage({ onSelectRole }: LandingPageProps) {
                 initial={{ opacity: 0, scale: 0.95, y: 16 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 16 }}
-                className="relative w-[calc(100vw-32px)] max-w-2xl max-h-[85vh] bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+                className="relative w-full max-w-2xl max-h-[88dvh] bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
               >
                 <div className="p-5 sm:p-6 border-b border-[#EDE4D8] flex items-start justify-between">
                   <div>
