@@ -152,15 +152,18 @@ html {
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: #FAF7F2;
   color: #2C1A12;
   font-family: var(--font-sans);
   overflow-x: clip;
   width: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: #FAF7F2;
   width: 100%;
 }

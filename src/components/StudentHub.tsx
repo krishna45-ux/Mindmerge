@@ -667,7 +667,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="flex flex-col h-screen font-sans text-[#2C1A12] bg-[#FAF7F2]"
+      className="flex flex-col h-dvh font-sans text-[#2C1A12] bg-[#FAF7F2] overflow-hidden"
     >
       <a href="#main-content" className="skip-link">
         Skip to main content
@@ -679,10 +679,10 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
             initial={{ opacity: 0, y: 50, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: 50, x: '-50%' }}
-            className="fixed bottom-24 left-1/2 z-[60] bg-[#2C1A12] text-white px-6 py-3 rounded-full shadow-xl font-medium flex items-center gap-2 border border-[#3E261B]"
+            className="fixed bottom-20 sm:bottom-24 left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] bg-[#2C1A12] text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl sm:rounded-full shadow-xl font-medium text-xs sm:text-sm flex items-center gap-2 border border-[#3E261B]"
           >
-            <CheckCircle2 className="w-5 h-5 text-[#C26D43]" />
-            {toastMessage}
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-[#C26D43] shrink-0" />
+            <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -701,41 +701,41 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
       </AnimatePresence>
 
       {/* ─── Header ─────────────────────────────────────────── */}
-      <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#EDE4D8] flex items-center justify-between px-4 md:px-8 shrink-0 sticky top-0 z-20">
-        <div className="flex items-center gap-3 md:gap-6">
-          <button className="md:hidden text-[#8A7D73] hover:text-[#2C1A12]" onClick={() => setIsMobileMenuOpen(true)}>
+      <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#EDE4D8] flex items-center justify-between px-3 sm:px-4 md:px-8 shrink-0 sticky top-0 z-20 gap-2">
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-6 min-w-0">
+          <button className="md:hidden text-[#8A7D73] hover:text-[#2C1A12] p-1.5 -ml-1 rounded-lg shrink-0" onClick={() => setIsMobileMenuOpen(true)} aria-label="Open menu">
             <Menu className="w-6 h-6" />
           </button>
-          <h1 className="font-serif text-xl font-bold tracking-tight flex items-center gap-2 text-[#2C1A12]">
+          <h1 className="font-serif text-base sm:text-xl font-bold tracking-tight flex items-center gap-2 text-[#2C1A12] truncate">
             <span>MindMerge AI</span>
           </h1>
           <div className="h-5 w-px bg-[#EDE4D8] hidden sm:block"></div>
           <h2 className="text-sm font-semibold text-[#6D6056] hidden sm:block">Student Hub</h2>
         </div>
-        <div className="flex items-center gap-3 md:gap-5">
-          <div className="flex items-center gap-1.5 bg-[#F5EFE6] border border-[#E5DACB] text-[#2C1A12] px-3 py-1.5 rounded-full text-xs font-bold shadow-xs">
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 bg-[#F5EFE6] border border-[#E5DACB] text-[#2C1A12] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold shadow-xs whitespace-nowrap">
             <Coins className="w-3.5 h-3.5 text-[#C26D43]" />
-            <span>{studentCoins} COINS</span>
+            <span>{studentCoins} <span className="hidden xs:inline sm:inline">COINS</span></span>
           </div>
-          <button className="relative p-2 text-[#8A7D73] hover:text-[#2C1A12] hover:bg-[#FAF7F2] rounded-full transition-colors">
+          <button className="relative p-1.5 sm:p-2 text-[#8A7D73] hover:text-[#2C1A12] hover:bg-[#FAF7F2] rounded-full transition-colors">
             <Bell className="w-5 h-5" />
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#C26D43] rounded-full animate-pulse"></span>
           </button>
-          <div className="flex items-center gap-3 pl-3 md:pl-5 border-l border-[#EDE4D8]">
+          <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 md:pl-5 border-l border-[#EDE4D8]">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-bold text-[#2C1A12] leading-none">{studentName}</p>
               <p className="text-xs font-medium text-[#8A7D73] mt-1">Class 10-A · Scholar</p>
             </div>
-            <img src={studentAvatar} alt="Profile" className="w-9 h-9 md:w-10 md:h-10 rounded-full ring-2 ring-[#EDE4D8] shadow-sm" referrerPolicy="no-referrer" />
+            <img src={studentAvatar} alt="Profile" className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full ring-2 ring-[#EDE4D8] shadow-sm object-cover" referrerPolicy="no-referrer" />
           </div>
         </div>
       </header>
 
       {/* ─── Main ────────────────────────────────────────────── */}
-      <main id="main-content" className="flex-1 flex flex-col md:flex-row overflow-hidden relative bg-[#FAF7F2]">
+      <main id="main-content" className="flex-1 flex flex-col md:flex-row overflow-hidden relative bg-[#FAF7F2] min-h-0">
         {/* Sidebar */}
         <aside
-          className={`fixed md:static inset-y-0 left-0 z-50 w-64 md:w-72 bg-white border-r border-[#EDE4D8] flex flex-col py-4 md:py-6 shrink-0 transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'} shadow-xl md:shadow-none`}
+          className={`fixed md:static inset-y-0 left-0 z-50 w-72 max-w-[85vw] md:w-72 bg-white border-r border-[#EDE4D8] flex flex-col py-4 md:py-6 shrink-0 overflow-y-auto transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'} shadow-xl md:shadow-none`}
         >
           <div className="flex items-center justify-between px-4 mb-4 md:hidden">
             <h2 className="font-bold text-[#2C1A12]">Menu</h2>
@@ -814,8 +814,8 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
         </aside>
 
         {/* ─── Content Panel ─────────────────────────────────── */}
-        <section className="flex-1 overflow-y-auto relative">
-          <div className="max-w-5xl mx-auto py-6 md:py-10 px-4 md:px-8 pb-40">
+        <section className="flex-1 overflow-y-auto relative min-h-0">
+          <div className="max-w-5xl mx-auto py-4 sm:py-6 md:py-10 px-3 sm:px-4 md:px-8 pb-28 sm:pb-40">
             <AnimatePresence mode="wait">
 
               {/* ════════════════════════════════════════════════
@@ -827,7 +827,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="mb-8 bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] rounded-3xl p-6 md:p-8 text-white relative overflow-hidden border border-[#8A614A] shadow-xl shadow-[#5A3C2D]/15"
+                    className="mb-6 sm:mb-8 bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 text-white relative overflow-hidden border border-[#8A614A] shadow-xl shadow-[#5A3C2D]/15"
                   >
                     <div className="absolute right-0 top-0 h-48 w-48 rounded-full bg-[#C26D43]/20 blur-3xl pointer-events-none" />
                     <div className="absolute right-24 bottom-0 h-32 w-32 rounded-full bg-[#FAF7F2]/10 blur-3xl pointer-events-none" />
@@ -880,7 +880,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                   </div>
 
                   {/* Search Bar */}
-                  <div className="flex flex-col sm:flex-row gap-3 mb-8">
+                  <div className="flex flex-col sm:flex-row gap-3 mb-6 sm:mb-8">
                     <div className="relative flex-1">
                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8A7D73]" />
                       <input
@@ -888,7 +888,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search by title, keywords, or topic…"
-                        className="w-full pl-12 pr-5 py-4 rounded-2xl border border-[#EDE4D8] bg-white focus:outline-none focus:ring-4 focus:ring-[#C26D43]/15 focus:border-[#C26D43] transition-all text-[#2C1A12] placeholder:text-[#8A7D73] text-sm md:text-base shadow-xs font-medium"
+                        className="w-full pl-12 pr-10 py-3.5 sm:py-4 rounded-2xl border border-[#EDE4D8] bg-white focus:outline-none focus:ring-4 focus:ring-[#C26D43]/15 focus:border-[#C26D43] transition-all text-[#2C1A12] placeholder:text-[#8A7D73] text-base sm:text-sm md:text-base shadow-xs font-medium"
                       />
                       {searchQuery && (
                         <button
@@ -904,7 +904,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                       <select
                         value={filterSubject}
                         onChange={(e) => setFilterSubject(e.target.value)}
-                        className="pl-10 pr-10 py-4 rounded-2xl border border-[#EDE4D8] bg-white focus:outline-none focus:ring-4 focus:ring-[#C26D43]/15 focus:border-[#C26D43] transition-all text-[#2C1A12] text-sm font-bold shadow-xs appearance-none w-full sm:w-auto cursor-pointer"
+                        className="pl-10 pr-10 py-3.5 sm:py-4 rounded-2xl border border-[#EDE4D8] bg-white focus:outline-none focus:ring-4 focus:ring-[#C26D43]/15 focus:border-[#C26D43] transition-all text-[#2C1A12] text-base sm:text-sm font-bold shadow-xs appearance-none w-full sm:w-auto cursor-pointer"
                       >
                         <option value="all">All Subjects</option>
                         {subjects.map((s) => (
@@ -942,12 +942,12 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           onClick={() => { setSelectedNote(n); setUserRating(0); }}
-                          className={`w-full text-left bg-white rounded-3xl p-5 md:p-6 shadow-xs hover:shadow-md hover:-translate-y-0.5 border border-[#EDE4D8] transition-all duration-300 group cursor-pointer ${n.type === 'master' ? 'ring-1 ring-[#C26D43]/30 border-[#C26D43]/40' : ''}`}
+                          className={`w-full text-left bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 md:p-6 shadow-xs hover:shadow-md hover:-translate-y-0.5 border border-[#EDE4D8] transition-all duration-300 group cursor-pointer ${n.type === 'master' ? 'ring-1 ring-[#C26D43]/30 border-[#C26D43]/40' : ''}`}
                         >
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                            <div className="flex items-center gap-4 flex-1 min-w-0">
-                              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${n.type === 'master' ? 'bg-gradient-to-br from-[#C26D43] to-[#A85832] text-white shadow-sm' : n.authorRole === 'student' ? 'bg-[#EAF3EB] text-[#2E6B3A]' : 'bg-[#F5EFE6] text-[#684736]'}`}>
-                                {n.type === 'master' ? <Crown className="w-6 h-6" /> : <FileText className="w-6 h-6" />}
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                            <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                              <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 ${n.type === 'master' ? 'bg-gradient-to-br from-[#C26D43] to-[#A85832] text-white shadow-sm' : n.authorRole === 'student' ? 'bg-[#EAF3EB] text-[#2E6B3A]' : 'bg-[#F5EFE6] text-[#684736]'}`}>
+                                {n.type === 'master' ? <Crown className="w-5 h-5 sm:w-6 sm:h-6" /> : <FileText className="w-5 h-5 sm:w-6 sm:h-6" />}
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -961,17 +961,17 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                                     {subjects.find((s) => s.id === n.subjectId)?.icon} {subjects.find((s) => s.id === n.subjectId)?.name}
                                   </span>
                                 </div>
-                                <h3 className="font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors truncate text-lg tracking-tight">{n.title}</h3>
-                                <p className="text-xs font-medium text-[#8A7D73] mt-1">Uploaded by {n.authorName}</p>
+                                <h3 className="font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors truncate text-base sm:text-lg tracking-tight">{n.title}</h3>
+                                <p className="text-xs font-medium text-[#8A7D73] mt-0.5 sm:mt-1 truncate">Uploaded by {n.authorName}</p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-5 shrink-0">
-                              <div className="text-center">
-                                <p className="text-[10px] uppercase tracking-wider text-[#8A7D73] font-bold flex items-center justify-center gap-1"><Bot className="w-3 h-3 text-[#C26D43]" /> AI Rating</p>
+                            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#EDE4D8]/60 shrink-0">
+                              <div className="text-left sm:text-center">
+                                <p className="text-[10px] uppercase tracking-wider text-[#8A7D73] font-bold flex items-center sm:justify-center gap-1"><Bot className="w-3 h-3 text-[#C26D43]" /> AI Rating</p>
                                 {renderStars(n.aiRating)}
                               </div>
-                              <div className="text-center">
-                                <p className="text-[10px] uppercase tracking-wider text-[#8A7D73] font-bold flex items-center justify-center gap-1"><Star className="w-3 h-3 text-amber-500" /> Student Score</p>
+                              <div className="text-left sm:text-center">
+                                <p className="text-[10px] uppercase tracking-wider text-[#8A7D73] font-bold flex items-center sm:justify-center gap-1"><Star className="w-3 h-3 text-amber-500" /> Student Score</p>
                                 {avgStudent > 0 ? renderStars(avgStudent) : <span className="text-xs font-medium text-[#8A7D73]">—</span>}
                               </div>
                               <ChevronRight className="w-5 h-5 text-[#8A7D73] group-hover:text-[#C26D43] transition-colors group-hover:translate-x-1 duration-200" />
@@ -1007,35 +1007,35 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                   </button>
 
                   {/* Note Header */}
-                  <div className="mb-10 rounded-[2rem] bg-white p-8 md:p-10 border border-[#EDE4D8] shadow-xs">
-                    <div className="flex items-center gap-3 mb-4 flex-wrap">
+                  <div className="mb-6 sm:mb-10 rounded-2xl sm:rounded-[2rem] bg-white p-5 sm:p-8 md:p-10 border border-[#EDE4D8] shadow-xs">
+                    <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4 flex-wrap">
                       {selectedNote.type === 'master' && (
                         <span className="px-3 py-1 bg-gradient-to-r from-[#C26D43] to-[#A85832] text-white text-xs font-bold rounded-md uppercase tracking-wide shadow-xs">👑 Master Note</span>
                       )}
                       <span className="px-3 py-1 bg-[#EAF3EB] text-[#2E6B3A] border border-[#D5E8D7] text-xs font-bold rounded-md uppercase tracking-wide">Published</span>
-                      <span className="text-sm font-medium text-[#8A7D73]">
+                      <span className="text-xs sm:text-sm font-medium text-[#8A7D73]">
                         {subjects.find((s) => s.id === selectedNote.subjectId)?.icon} {subjects.find((s) => s.id === selectedNote.subjectId)?.name}
                       </span>
                     </div>
-                    <h1 className="font-serif text-3xl md:text-4xl font-bold text-[#2C1A12] mb-6 tracking-tight leading-tight">{selectedNote.title}</h1>
+                    <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-[#2C1A12] mb-5 sm:mb-6 tracking-tight leading-tight break-words">{selectedNote.title}</h1>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 pb-6 border-b border-[#EDE4D8]">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 pb-5 sm:pb-6 border-b border-[#EDE4D8]">
                       <div className="flex items-center gap-3">
                         {selectedNote.authorAvatar ? (
-                          <img src={selectedNote.authorAvatar} alt={selectedNote.authorName} className="w-10 h-10 md:w-12 md:h-12 rounded-full ring-2 ring-[#EDE4D8] shadow-xs" referrerPolicy="no-referrer" />
+                          <img src={selectedNote.authorAvatar} alt={selectedNote.authorName} className="w-10 h-10 md:w-12 md:h-12 rounded-full ring-2 ring-[#EDE4D8] shadow-xs object-cover shrink-0" referrerPolicy="no-referrer" />
                         ) : (
-                          <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-gradient-to-br from-[#684736] to-[#5A3C2D] flex items-center justify-center shadow-xs ring-2 ring-[#EDE4D8]">
+                          <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-gradient-to-br from-[#684736] to-[#5A3C2D] flex items-center justify-center shadow-xs ring-2 ring-[#EDE4D8] shrink-0">
                             <Sparkles className="w-5 h-5 text-white" />
                           </div>
                         )}
-                        <div>
-                          <p className="font-serif font-bold text-[#2C1A12] text-base md:text-lg leading-none">{selectedNote.authorName}</p>
-                          <p className="text-sm font-medium text-[#8A7D73] mt-1">{selectedNote.authorRole === 'student' ? 'Student Contributor' : 'Faculty'}</p>
+                        <div className="min-w-0">
+                          <p className="font-serif font-bold text-[#2C1A12] text-base md:text-lg leading-none truncate">{selectedNote.authorName}</p>
+                          <p className="text-xs sm:text-sm font-medium text-[#8A7D73] mt-1">{selectedNote.authorRole === 'student' ? 'Student Contributor' : 'Faculty'}</p>
                         </div>
                       </div>
 
                       {/* Ratings side-by-side */}
-                      <div className="flex items-center gap-6">
+                      <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                         <div>
                           <p className="text-[10px] uppercase tracking-wider text-[#8A7D73] font-bold flex items-center gap-1 mb-1"><Bot className="w-3 h-3 text-[#C26D43]" /> AI Rating</p>
                           {renderStars(selectedNote.aiRating)}
@@ -1049,17 +1049,17 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                   </div>
 
                   {selectedNote.pdfData && (
-                    <div className="mb-6 p-4.5 rounded-2xl bg-[#F5EFE6] border border-[#E5DACB] flex flex-col sm:flex-row items-center justify-between gap-4">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-xl bg-[#684736] text-white flex items-center justify-center shadow-xs">
-                          <FileText className="w-6 h-6 text-[#F6C2A7]" />
+                    <div className="mb-6 p-4 sm:p-4.5 rounded-2xl bg-[#F5EFE6] border border-[#E5DACB] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="flex items-center gap-3.5 min-w-0 w-full sm:w-auto">
+                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#684736] text-white flex items-center justify-center shadow-xs shrink-0">
+                          <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-[#F6C2A7]" />
                         </div>
-                        <div className="text-left">
-                          <p className="font-bold text-[#2C1A12] text-sm md:text-base leading-tight">{selectedNote.pdfName || 'attachment.pdf'}</p>
-                          <p className="text-xs text-[#8A7D73] mt-0.5">Original Course PDF Document &bull; Interactive In-Browser Viewing</p>
+                        <div className="text-left min-w-0 flex-1">
+                          <p className="font-bold text-[#2C1A12] text-sm md:text-base leading-tight truncate">{selectedNote.pdfName || 'attachment.pdf'}</p>
+                          <p className="text-xs text-[#8A7D73] mt-0.5">Original Course PDF Document &bull; Interactive Viewing</p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto shrink-0">
                         <button
                           onClick={() => {
                             setPdfModalData({
@@ -1068,7 +1068,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                             });
                             setShowPdfModal(true);
                           }}
-                          className="flex-1 sm:flex-none px-4 py-2.5 bg-white border border-[#EDE4D8] hover:bg-[#FAF7F2] text-[#2C1A12] rounded-xl text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                          className="flex-1 sm:flex-none px-4 py-2.5 bg-white border border-[#EDE4D8] hover:bg-[#FAF7F2] text-[#2C1A12] rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                         >
                           <Eye className="w-4 h-4 text-[#C26D43]" /> Preview PDF
                         </button>
@@ -1076,7 +1076,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                           href={selectedNote.pdfData}
                           download={selectedNote.pdfName || 'attachment.pdf'}
                           onClick={(e) => e.stopPropagation()}
-                          className="flex-1 sm:flex-none px-4 py-2.5 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                          className="flex-1 sm:flex-none px-4 py-2.5 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                         >
                           <Download className="w-4 h-4" /> Download PDF
                         </a>
@@ -1085,28 +1085,28 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                   )}
 
                   {/* Detail Tab Navigation */}
-                  <div className="flex border border-[#EDE4D8] mb-6 bg-[#F5EFE6] p-1 rounded-xl max-w-lg">
+                  <div className="flex border border-[#EDE4D8] mb-6 bg-[#F5EFE6] p-1 rounded-xl w-full sm:max-w-lg overflow-x-auto hide-scrollbar gap-1">
                     <button
                       onClick={() => setDetailTab('content')}
-                      className={`flex-1 py-2 text-center text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'content' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
+                      className={`flex-1 min-w-fit whitespace-nowrap px-3 py-2 text-center text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'content' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
                     >
                       📚 Study Guide
                     </button>
                     <button
                       onClick={() => setDetailTab('questions')}
-                      className={`flex-1 py-2 text-center text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'questions' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
+                      className={`flex-1 min-w-fit whitespace-nowrap px-3 py-2 text-center text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'questions' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
                     >
                       ❓ Questions
                     </button>
                     <button
                       onClick={() => setDetailTab('quiz')}
-                      className={`flex-1 py-2 text-center text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'quiz' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
+                      className={`flex-1 min-w-fit whitespace-nowrap px-3 py-2 text-center text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'quiz' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
                     >
                       🧠 Quiz
                     </button>
                     <button
                       onClick={() => setDetailTab('flashcards')}
-                      className={`flex-1 py-2 text-center text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'flashcards' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
+                      className={`flex-1 min-w-fit whitespace-nowrap px-3 py-2 text-center text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer ${detailTab === 'flashcards' ? 'bg-white text-[#2C1A12] shadow-xs' : 'text-[#6D6056] hover:text-[#2C1A12]'}`}
                     >
                       ⚡ Flashcards
                     </button>
@@ -1114,7 +1114,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
 
                   {/* Render based on detailTab */}
                   {detailTab === 'content' && (
-                    <div className="prose prose-lg md:prose-xl prose-stone max-w-none rounded-[2rem] bg-white p-8 md:p-10 border border-[#EDE4D8] shadow-xs mb-8 text-[#2C1A12]">
+                    <div className="prose prose-base sm:prose-lg md:prose-xl prose-stone max-w-none rounded-2xl sm:rounded-[2rem] bg-white p-5 sm:p-8 md:p-10 border border-[#EDE4D8] shadow-xs mb-8 text-[#2C1A12] break-words">
                       {/\uFFFD{3,}/.test(selectedNote.content) ? (
                         <div className="p-5 rounded-2xl bg-[#FAF7F2] border border-[#EDE4D8] text-[#6D6056]">
                           <p className="font-bold text-[#2C1A12] mb-1">Extracted preview unavailable for this older upload</p>
@@ -1158,12 +1158,12 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                         </div>
                       ) : (
                         selectedNote.importantQuestions.map((q, idx) => (
-                          <div key={idx} className="p-6 rounded-[1.5rem] bg-white border border-[#EDE4D8] shadow-xs space-y-3">
-                            <h4 className="font-serif font-bold text-[#2C1A12] text-lg flex items-start gap-3">
+                          <div key={idx} className="p-4 sm:p-6 rounded-2xl sm:rounded-[1.5rem] bg-white border border-[#EDE4D8] shadow-xs space-y-2.5 sm:space-y-3">
+                            <h4 className="font-serif font-bold text-[#2C1A12] text-base sm:text-lg flex items-start gap-2.5 sm:gap-3">
                               <span className="w-6 h-6 rounded-md bg-[#F5EFE6] text-[#C26D43] border border-[#EDE4D8] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">Q{idx + 1}</span>
-                              {q.question}
+                              <span>{q.question}</span>
                             </h4>
-                            <div className="pl-9 text-[#4A3B32] leading-relaxed whitespace-pre-line text-sm">
+                            <div className="pl-0 sm:pl-9 text-[#4A3B32] leading-relaxed whitespace-pre-line text-sm">
                               <strong className="text-[#2C1A12]">Answer:</strong> {q.answer}
                             </div>
                           </div>
@@ -1191,7 +1191,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                       ) : (
                         <div>
                           {quizFinished ? (
-                            <div className="bg-white border border-[#EDE4D8] rounded-[2rem] p-8 md:p-12 shadow-xs text-center max-w-2xl mx-auto space-y-6">
+                            <div className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-[2rem] p-6 sm:p-8 md:p-12 shadow-xs text-center max-w-2xl mx-auto space-y-6">
                               <div className="w-20 h-20 bg-[#EAF3EB] text-[#2E6B3A] rounded-full flex items-center justify-center mx-auto text-3xl">🏆</div>
                               <h3 className="font-serif text-2xl font-bold text-[#2C1A12]">Quiz Completed!</h3>
                               <p className="text-[#6D6056] font-medium text-lg text-center font-sans">
@@ -1203,12 +1203,12 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                               <button onClick={() => { setQuizIndex(0); setSelectedOpt(null); setQuizScore(0); setIsQuizSubmitted(false); setQuizFinished(false); }} className="px-6 py-3 bg-[#C26D43] text-white rounded-xl font-bold hover:bg-[#A85832] transition-colors shadow-xs cursor-pointer">Restart Quiz</button>
                             </div>
                           ) : (
-                            <div className="bg-white border border-[#EDE4D8] rounded-[2rem] p-6 md:p-8 shadow-xs">
-                              <div className="flex items-center justify-between mb-6">
-                                <span className="text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Question {quizIndex + 1} of {selectedNote.quiz.length}</span>
+                            <div className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-[2rem] p-4 sm:p-6 md:p-8 shadow-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-5 sm:mb-6">
+                                <span className="text-xs sm:text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Question {quizIndex + 1} of {selectedNote.quiz.length}</span>
                                 <span className="px-3 py-1 bg-[#F5EFE6] text-[#684736] text-xs font-bold rounded-full border border-[#EDE4D8]">Practice</span>
                               </div>
-                              <h4 className="font-serif font-bold text-[#2C1A12] text-xl mb-6">{selectedNote.quiz[quizIndex].question}</h4>
+                              <h4 className="font-serif font-bold text-[#2C1A12] text-lg sm:text-xl mb-5 sm:mb-6">{selectedNote.quiz[quizIndex].question}</h4>
                               <div className="space-y-3">
                                 {selectedNote.quiz[quizIndex].options.map((opt, i) => {
                                   let btnClass = "border-[#EDE4D8] hover:border-[#C26D43]/40 hover:bg-[#F5EFE6]/40 text-[#2C1A12]";
@@ -1228,7 +1228,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                                     btnClass = "border-[#C26D43] bg-[#F5EFE6] text-[#2C1A12] font-bold";
                                   }
                                   return (
-                                    <button key={opt} disabled={isQuizSubmitted} onClick={() => setSelectedOpt(i)} className={`w-full text-left p-4 border-2 rounded-2xl transition-all font-medium flex items-center justify-between cursor-pointer ${btnClass}`}>
+                                    <button key={opt} disabled={isQuizSubmitted} onClick={() => setSelectedOpt(i)} className={`w-full text-left p-3.5 sm:p-4 border-2 rounded-2xl transition-all font-medium text-sm sm:text-base flex items-center justify-between gap-3 cursor-pointer ${btnClass}`}>
                                       <span>{opt}</span>
                                       <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${isOptionSelected ? 'border-[#C26D43] bg-[#C26D43]' : 'border-[#EDE4D8]'}`}>{isOptionSelected && <CheckCircle2 className="w-4 h-4 text-white" />}</div>
                                     </button>
@@ -1268,31 +1268,35 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                           </button>
                         </div>
                       ) : (
-                        <div className="max-w-xl mx-auto space-y-6">
-                          <div className="flex items-center justify-between px-2">
-                            <span className="text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Card {flashIndex + 1} of {selectedNote.flashcards.length}</span>
+                        <div className="max-w-xl mx-auto space-y-5 sm:space-y-6">
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-1 sm:px-2">
+                            <span className="text-xs sm:text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Card {flashIndex + 1} of {selectedNote.flashcards.length}</span>
                             <span className="text-xs font-bold text-[#684736] bg-[#F5EFE6] border border-[#EDE4D8] px-2.5 py-1 rounded-full">Interactive</span>
                           </div>
 
-                          <div onClick={recordCardFlip} className="relative w-full h-72 cursor-pointer perspective-1000">
+                          <div onClick={recordCardFlip} className="relative w-full h-72 sm:h-80 cursor-pointer perspective-1000">
                             <motion.div animate={{ rotateY: isFlipped ? 180 : 0 }} transition={{ duration: 0.5, ease: "easeOut" }} className="w-full h-full relative transform-style-3d">
-                              <div className={`absolute inset-0 backface-hidden rounded-[2rem] p-8 flex flex-col items-center justify-center text-center shadow-lg border border-white/10 bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] text-white ${isFlipped ? 'pointer-events-none' : ''}`}>
-                                <span className="absolute top-6 left-6 text-xs font-bold text-white/70 uppercase tracking-wider">Question / Concept</span>
-                                <h3 className="font-serif text-2xl font-bold leading-normal px-4 text-white">{selectedNote.flashcards[flashIndex].front}</h3>
-                                <span className="absolute bottom-6 text-xs text-white/60">Click to flip</span>
+                              <div className={`absolute inset-0 backface-hidden rounded-2xl sm:rounded-[2rem] p-5 sm:p-8 flex flex-col items-center justify-center text-center shadow-lg border border-white/10 bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] text-white ${isFlipped ? 'pointer-events-none' : ''}`}>
+                                <span className="absolute top-4 sm:top-6 left-5 sm:left-6 text-[11px] sm:text-xs font-bold text-white/70 uppercase tracking-wider">Question / Concept</span>
+                                <div className="max-h-[165px] overflow-y-auto px-2 sm:px-4 w-full">
+                                  <h3 className="font-serif text-lg sm:text-2xl font-bold leading-snug sm:leading-normal text-white">{selectedNote.flashcards[flashIndex].front}</h3>
+                                </div>
+                                <span className="absolute bottom-4 sm:bottom-6 text-xs text-white/60">Click to flip</span>
                               </div>
-                              <div className={`absolute inset-0 backface-hidden rounded-[2rem] p-8 flex flex-col items-center justify-center text-center shadow-lg border border-[#EDE4D8] bg-white text-[#2C1A12] rotate-y-180 ${!isFlipped ? 'pointer-events-none' : ''}`}>
-                                <span className="absolute top-6 left-6 text-xs font-bold text-[#8A7D73] uppercase tracking-wider">Answer / Explanation</span>
-                                <p className="text-lg font-medium leading-relaxed text-[#4A3B32] px-4">{selectedNote.flashcards[flashIndex].back}</p>
-                                <span className="absolute bottom-6 text-xs text-[#8A7D73]">Click to flip back</span>
+                              <div className={`absolute inset-0 backface-hidden rounded-2xl sm:rounded-[2rem] p-5 sm:p-8 flex flex-col items-center justify-center text-center shadow-lg border border-[#EDE4D8] bg-white text-[#2C1A12] rotate-y-180 ${!isFlipped ? 'pointer-events-none' : ''}`}>
+                                <span className="absolute top-4 sm:top-6 left-5 sm:left-6 text-[11px] sm:text-xs font-bold text-[#8A7D73] uppercase tracking-wider">Answer / Explanation</span>
+                                <div className="max-h-[165px] overflow-y-auto px-2 sm:px-4 w-full">
+                                  <p className="text-sm sm:text-lg font-medium leading-relaxed text-[#4A3B32]">{selectedNote.flashcards[flashIndex].back}</p>
+                                </div>
+                                <span className="absolute bottom-4 sm:bottom-6 text-xs text-[#8A7D73]">Click to flip back</span>
                               </div>
                             </motion.div>
                           </div>
 
-                          <div className="flex items-center justify-between pt-4">
-                            <button disabled={flashIndex === 0} onClick={() => { if (flashIndex > 0) { setFlashIndex(prev => prev - 1); setIsFlipped(false); } }} className="px-5 py-3 rounded-xl bg-white border border-[#EDE4D8] text-[#2C1A12] font-bold hover:bg-[#F5EFE6] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Previous</button>
-                            <button onClick={recordCardFlip} className="px-6 py-3 rounded-xl bg-[#F5EFE6] text-[#2C1A12] font-bold hover:bg-[#E5DACB] transition-colors border border-[#EDE4D8] cursor-pointer">🔄 Flip Card</button>
-                            <button disabled={flashIndex === selectedNote.flashcards.length - 1} onClick={() => { if (flashIndex < selectedNote.flashcards.length - 1) { setFlashIndex(prev => prev + 1); setIsFlipped(false); } }} className="px-5 py-3 rounded-xl bg-[#684736] text-white font-bold hover:bg-[#5A3C2D] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next</button>
+                          <div className="flex items-center justify-between gap-2 pt-2 sm:pt-4">
+                            <button disabled={flashIndex === 0} onClick={() => { if (flashIndex > 0) { setFlashIndex(prev => prev - 1); setIsFlipped(false); } }} className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white border border-[#EDE4D8] text-[#2C1A12] text-xs sm:text-base font-bold hover:bg-[#F5EFE6] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Previous</button>
+                            <button onClick={recordCardFlip} className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-[#F5EFE6] text-[#2C1A12] text-xs sm:text-base font-bold hover:bg-[#E5DACB] transition-colors border border-[#EDE4D8] cursor-pointer">🔄 Flip Card</button>
+                            <button disabled={flashIndex === selectedNote.flashcards.length - 1} onClick={() => { if (flashIndex < selectedNote.flashcards.length - 1) { setFlashIndex(prev => prev + 1); setIsFlipped(false); } }} className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-[#684736] text-white text-xs sm:text-base font-bold hover:bg-[#5A3C2D] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next</button>
                           </div>
                         </div>
                       )}
@@ -1300,7 +1304,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                   )}
 
                   {/* Rate This Note */}
-                  <div className="rounded-[2rem] bg-white p-8 border border-[#EDE4D8] shadow-xs text-center">
+                  <div className="rounded-2xl sm:rounded-[2rem] bg-white p-5 sm:p-8 border border-[#EDE4D8] shadow-xs text-center">
                     <h3 className="font-serif text-xl font-bold text-[#2C1A12] mb-2">Rate This Note</h3>
                     <p className="text-[#6D6056] text-sm mb-5">Help other students by sharing your opinion.</p>
                     <div className="flex items-center justify-center gap-2 mb-4">
@@ -1340,19 +1344,19 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           onClick={() => { setSelectedNote(n); setUserRating(0); }}
-                          className="w-full text-left bg-white border border-[#EDE4D8] rounded-[1.5rem] p-6 md:p-8 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer"
+                          className="w-full text-left bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-[1.5rem] p-4 sm:p-6 md:p-8 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer"
                         >
-                          <div className="flex items-center gap-4 mb-3">
-                            <div className="w-14 h-14 bg-gradient-to-br from-[#C26D43] to-[#A85832] rounded-xl flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
-                              <Crown className="w-7 h-7" />
+                          <div className="flex items-center gap-3 sm:gap-4 mb-2.5 sm:mb-3">
+                            <div className="w-11 h-11 sm:w-14 sm:h-14 bg-gradient-to-br from-[#C26D43] to-[#A85832] rounded-xl flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform shrink-0">
+                              <Crown className="w-5 h-5 sm:w-7 sm:h-7" />
                             </div>
-                            <div className="flex-1">
-                              <span className="text-[10px] font-bold text-[#C26D43] uppercase tracking-wider">{subjects.find((s) => s.id === n.subjectId)?.icon} {subjects.find((s) => s.id === n.subjectId)?.name}</span>
-                              <h3 className="text-xl font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors">{n.title}</h3>
+                            <div className="flex-1 min-w-0">
+                              <span className="text-[10px] font-bold text-[#C26D43] uppercase tracking-wider block truncate">{subjects.find((s) => s.id === n.subjectId)?.icon} {subjects.find((s) => s.id === n.subjectId)?.name}</span>
+                              <h3 className="text-lg sm:text-xl font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors truncate">{n.title}</h3>
                             </div>
-                            <ChevronRight className="w-6 h-6 text-[#8A7D73] group-hover:text-[#C26D43] transition-colors" />
+                            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 text-[#8A7D73] group-hover:text-[#C26D43] transition-colors shrink-0" />
                           </div>
-                          <p className="text-sm text-[#6D6056]">{n.content.slice(0, 120)}…</p>
+                          <p className="text-xs sm:text-sm text-[#6D6056] line-clamp-2">{n.content.slice(0, 120)}…</p>
                         </motion.button>
                       ))}
                   </div>
@@ -1369,7 +1373,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                     <p className="text-[#6D6056] font-medium">Help your fellow students by uploading your own study notes.</p>
                   </div>
 
-                  <div className="bg-white border border-[#EDE4D8] rounded-[2rem] p-6 md:p-10 shadow-xs space-y-6">
+                  <div className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-[2rem] p-4 sm:p-6 md:p-10 shadow-xs space-y-5 sm:space-y-6">
                     <div>
                       <label className="block text-sm font-semibold text-[#2C1A12] mb-3">Note Title</label>
                       <input
@@ -1405,20 +1409,20 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                     </div>
 
                     {selectedFile ? (
-                      <div className="p-5 border border-[#E5DACB] rounded-2xl bg-[#F5EFE6] flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-xl bg-[#684736] text-white flex items-center justify-center shadow-xs">
-                            <FileText className="w-6 h-6" />
+                      <div className="p-4 sm:p-5 border border-[#E5DACB] rounded-2xl bg-[#F5EFE6] flex items-center justify-between gap-3 sm:gap-4">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#684736] text-white flex items-center justify-center shadow-xs shrink-0">
+                            <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
                           </div>
-                          <div className="text-left">
-                            <p className="font-bold text-[#2C1A12] text-sm md:text-base leading-tight truncate max-w-[200px] sm:max-w-xs">{selectedFile.name}</p>
+                          <div className="text-left min-w-0 flex-1">
+                            <p className="font-bold text-[#2C1A12] text-sm md:text-base leading-tight truncate">{selectedFile.name}</p>
                             <p className="text-xs text-[#8A7D73] mt-0.5">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB · {isExtracting ? 'Extracting text...' : 'Text extracted'}</p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => { setSelectedFile(null); setExtractedPdfText(''); }}
-                          className="p-2 hover:bg-[#EDE4D8] rounded-lg text-[#8A7D73] hover:text-[#2C1A12] transition-colors cursor-pointer"
+                          className="p-2 hover:bg-[#EDE4D8] rounded-lg text-[#8A7D73] hover:text-[#2C1A12] transition-colors cursor-pointer shrink-0"
                         >
                           <X className="w-5 h-5" />
                         </button>
@@ -1429,7 +1433,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                         onDragLeave={handleDragLeave}
                         onDrop={handleDrop}
                         onClick={() => fileInputRef.current?.click()}
-                        className={`border-2 border-dashed rounded-3xl p-10 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group ${isDragging ? 'border-[#C26D43] bg-[#F5EFE6] animate-pulse' : 'border-[#EDE4D8] hover:border-[#C26D43]/50 bg-[#FAF7F2] hover:bg-[#F5EFE6]'}`}
+                        className={`border-2 border-dashed rounded-2xl sm:rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all duration-300 cursor-pointer group ${isDragging ? 'border-[#C26D43] bg-[#F5EFE6] animate-pulse' : 'border-[#EDE4D8] hover:border-[#C26D43]/50 bg-[#FAF7F2] hover:bg-[#F5EFE6]'}`}
                       >
                         <input
                           type="file"
@@ -1505,7 +1509,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                       ) : (
                         <div>
                           {quizFinished ? (
-                            <div className="bg-white border border-[#EDE4D8] rounded-[2rem] p-8 md:p-12 shadow-xs text-center max-w-2xl mx-auto space-y-6">
+                            <div className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-[2rem] p-6 sm:p-8 md:p-12 shadow-xs text-center max-w-2xl mx-auto space-y-6">
                               <div className="w-20 h-20 bg-[#EAF3EB] text-[#2E6B3A] rounded-full flex items-center justify-center mx-auto text-3xl">🏆</div>
                               <h3 className="font-serif text-2xl font-bold text-[#2C1A12]">Quiz Completed!</h3>
                               <p className="text-[#6D6056] font-medium text-lg text-center font-sans">
@@ -1517,12 +1521,12 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                               <button onClick={() => { setQuizIndex(0); setSelectedOpt(null); setQuizScore(0); setIsQuizSubmitted(false); setQuizFinished(false); }} className="px-6 py-3 bg-[#C26D43] text-white rounded-xl font-bold hover:bg-[#A85832] transition-colors shadow-xs cursor-pointer">Restart Quiz</button>
                             </div>
                           ) : (
-                            <div className="bg-white border border-[#EDE4D8] rounded-[2rem] p-6 md:p-8 shadow-xs">
-                              <div className="flex items-center justify-between mb-6">
-                                <span className="text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Question {quizIndex + 1} of {selectedNote.quiz.length}</span>
-                                <span className="px-3 py-1 bg-[#F5EFE6] text-[#684736] text-xs font-bold rounded-full border border-[#EDE4D8]">Practice: {selectedNote.title}</span>
+                            <div className="bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-[2rem] p-4 sm:p-6 md:p-8 shadow-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2 mb-5 sm:mb-6">
+                                <span className="text-xs sm:text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Question {quizIndex + 1} of {selectedNote.quiz.length}</span>
+                                <span className="px-3 py-1 bg-[#F5EFE6] text-[#684736] text-xs font-bold rounded-full border border-[#EDE4D8] max-w-full truncate">Practice: {selectedNote.title}</span>
                               </div>
-                              <h4 className="font-serif font-bold text-[#2C1A12] text-xl mb-6">{selectedNote.quiz[quizIndex].question}</h4>
+                              <h4 className="font-serif font-bold text-[#2C1A12] text-lg sm:text-xl mb-5 sm:mb-6">{selectedNote.quiz[quizIndex].question}</h4>
                               <div className="space-y-3">
                                 {selectedNote.quiz[quizIndex].options.map((opt, i) => {
                                   let btnClass = "border-[#EDE4D8] hover:border-[#C26D43]/40 hover:bg-[#F5EFE6]/40 text-[#2C1A12]";
@@ -1542,7 +1546,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                                     btnClass = "border-[#C26D43] bg-[#F5EFE6] text-[#2C1A12] font-bold";
                                   }
                                   return (
-                                    <button key={opt} disabled={isQuizSubmitted} onClick={() => setSelectedOpt(i)} className={`w-full text-left p-4 border-2 rounded-2xl transition-all font-medium flex items-center justify-between cursor-pointer ${btnClass}`}>
+                                    <button key={opt} disabled={isQuizSubmitted} onClick={() => setSelectedOpt(i)} className={`w-full text-left p-3.5 sm:p-4 border-2 rounded-2xl transition-all font-medium text-sm sm:text-base flex items-center justify-between gap-3 cursor-pointer ${btnClass}`}>
                                       <span>{opt}</span>
                                       <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${isOptionSelected ? 'border-[#C26D43] bg-[#C26D43]' : 'border-[#EDE4D8]'}`}>{isOptionSelected && <CheckCircle2 className="w-4 h-4 text-white" />}</div>
                                     </button>
@@ -1573,15 +1577,15 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                         </div>
                       ) : (
                         notes.filter(n => n.quiz && n.quiz.length > 0).map(n => (
-                          <button key={n.id} onClick={() => { setSelectedNote(n); }} className="text-left bg-white border border-[#EDE4D8] rounded-3xl p-6 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between group cursor-pointer">
-                            <div>
-                              <span className="text-[10px] font-bold text-[#C26D43] uppercase tracking-wider block mb-1">
+                          <button key={n.id} onClick={() => { setSelectedNote(n); }} className="text-left bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3 group cursor-pointer">
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[10px] font-bold text-[#C26D43] uppercase tracking-wider block mb-1 truncate">
                                 {subjects.find((s) => s.id === n.subjectId)?.icon} {subjects.find((s) => s.id === n.subjectId)?.name}
                               </span>
-                              <h3 className="font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors">{n.title}</h3>
-                              <p className="text-xs text-[#8A7D73] mt-1">{n.quiz.length} Questions · by {n.authorName}</p>
+                              <h3 className="font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors truncate">{n.title}</h3>
+                              <p className="text-xs text-[#8A7D73] mt-1 truncate">{n.quiz.length} Questions · by {n.authorName}</p>
                             </div>
-                            <ChevronRight className="w-5 h-5 text-[#8A7D73] group-hover:text-[#C26D43] transition-colors" />
+                            <ChevronRight className="w-5 h-5 text-[#8A7D73] group-hover:text-[#C26D43] transition-colors shrink-0" />
                           </button>
                         ))
                       )}
@@ -1619,31 +1623,35 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                           </button>
                         </div>
                       ) : (
-                        <div className="max-w-xl mx-auto space-y-6">
-                          <div className="flex items-center justify-between px-2">
-                            <span className="text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Card {flashIndex + 1} of {selectedNote.flashcards.length}</span>
-                            <span className="text-xs font-bold text-[#684736] bg-[#F5EFE6] border border-[#EDE4D8] px-2.5 py-1 rounded-full">Interactive: {selectedNote.title}</span>
+                        <div className="max-w-xl mx-auto space-y-5 sm:space-y-6">
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-1 sm:px-2">
+                            <span className="text-xs sm:text-sm font-bold text-[#8A7D73] uppercase tracking-wider">Card {flashIndex + 1} of {selectedNote.flashcards.length}</span>
+                            <span className="text-xs font-bold text-[#684736] bg-[#F5EFE6] border border-[#EDE4D8] px-2.5 py-1 rounded-full max-w-full truncate">Interactive: {selectedNote.title}</span>
                           </div>
 
-                          <div onClick={recordCardFlip} className="relative w-full h-72 cursor-pointer perspective-1000">
+                          <div onClick={recordCardFlip} className="relative w-full h-72 sm:h-80 cursor-pointer perspective-1000">
                             <motion.div animate={{ rotateY: isFlipped ? 180 : 0 }} transition={{ duration: 0.5, ease: "easeOut" }} className="w-full h-full relative transform-style-3d">
-                              <div className={`absolute inset-0 backface-hidden rounded-[2rem] p-8 flex flex-col items-center justify-center text-center shadow-lg border border-white/10 bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] text-white ${isFlipped ? 'pointer-events-none' : ''}`}>
-                                <span className="absolute top-6 left-6 text-xs font-bold text-white/70 uppercase tracking-wider">Question / Concept</span>
-                                <h3 className="font-serif text-2xl font-bold leading-normal px-4 text-white">{selectedNote.flashcards[flashIndex].front}</h3>
-                                <span className="absolute bottom-6 text-xs text-white/60">Click to flip</span>
+                              <div className={`absolute inset-0 backface-hidden rounded-2xl sm:rounded-[2rem] p-5 sm:p-8 flex flex-col items-center justify-center text-center shadow-lg border border-white/10 bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] text-white ${isFlipped ? 'pointer-events-none' : ''}`}>
+                                <span className="absolute top-4 sm:top-6 left-5 sm:left-6 text-[11px] sm:text-xs font-bold text-white/70 uppercase tracking-wider">Question / Concept</span>
+                                <div className="max-h-[165px] overflow-y-auto px-2 sm:px-4 w-full">
+                                  <h3 className="font-serif text-lg sm:text-2xl font-bold leading-snug sm:leading-normal text-white">{selectedNote.flashcards[flashIndex].front}</h3>
+                                </div>
+                                <span className="absolute bottom-4 sm:bottom-6 text-xs text-white/60">Click to flip</span>
                               </div>
-                              <div className={`absolute inset-0 backface-hidden rounded-[2rem] p-8 flex flex-col items-center justify-center text-center shadow-lg border border-[#EDE4D8] bg-white text-[#2C1A12] rotate-y-180 ${!isFlipped ? 'pointer-events-none' : ''}`}>
-                                <span className="absolute top-6 left-6 text-xs font-bold text-[#8A7D73] uppercase tracking-wider">Answer / Explanation</span>
-                                <p className="text-lg font-medium leading-relaxed text-[#4A3B32] px-4">{selectedNote.flashcards[flashIndex].back}</p>
-                                <span className="absolute bottom-6 text-xs text-[#8A7D73]">Click to flip back</span>
+                              <div className={`absolute inset-0 backface-hidden rounded-2xl sm:rounded-[2rem] p-5 sm:p-8 flex flex-col items-center justify-center text-center shadow-lg border border-[#EDE4D8] bg-white text-[#2C1A12] rotate-y-180 ${!isFlipped ? 'pointer-events-none' : ''}`}>
+                                <span className="absolute top-4 sm:top-6 left-5 sm:left-6 text-[11px] sm:text-xs font-bold text-[#8A7D73] uppercase tracking-wider">Answer / Explanation</span>
+                                <div className="max-h-[165px] overflow-y-auto px-2 sm:px-4 w-full">
+                                  <p className="text-sm sm:text-lg font-medium leading-relaxed text-[#4A3B32]">{selectedNote.flashcards[flashIndex].back}</p>
+                                </div>
+                                <span className="absolute bottom-4 sm:bottom-6 text-xs text-[#8A7D73]">Click to flip back</span>
                               </div>
                             </motion.div>
                           </div>
 
-                          <div className="flex items-center justify-between pt-4">
-                            <button disabled={flashIndex === 0} onClick={() => { if (flashIndex > 0) { setFlashIndex(prev => prev - 1); setIsFlipped(false); } }} className="px-5 py-3 rounded-xl bg-white border border-[#EDE4D8] text-[#2C1A12] font-bold hover:bg-[#F5EFE6] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Previous</button>
-                            <button onClick={recordCardFlip} className="px-6 py-3 rounded-xl bg-[#F5EFE6] text-[#2C1A12] font-bold hover:bg-[#E5DACB] transition-colors border border-[#EDE4D8] cursor-pointer">🔄 Flip Card</button>
-                            <button disabled={flashIndex === selectedNote.flashcards.length - 1} onClick={() => { if (flashIndex < selectedNote.flashcards.length - 1) { setFlashIndex(prev => prev + 1); setIsFlipped(false); } }} className="px-5 py-3 rounded-xl bg-[#684736] text-white font-bold hover:bg-[#5A3C2D] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next</button>
+                          <div className="flex items-center justify-between gap-2 pt-2 sm:pt-4">
+                            <button disabled={flashIndex === 0} onClick={() => { if (flashIndex > 0) { setFlashIndex(prev => prev - 1); setIsFlipped(false); } }} className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white border border-[#EDE4D8] text-[#2C1A12] text-xs sm:text-base font-bold hover:bg-[#F5EFE6] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Previous</button>
+                            <button onClick={recordCardFlip} className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-[#F5EFE6] text-[#2C1A12] text-xs sm:text-base font-bold hover:bg-[#E5DACB] transition-colors border border-[#EDE4D8] cursor-pointer">🔄 Flip Card</button>
+                            <button disabled={flashIndex === selectedNote.flashcards.length - 1} onClick={() => { if (flashIndex < selectedNote.flashcards.length - 1) { setFlashIndex(prev => prev + 1); setIsFlipped(false); } }} className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-[#684736] text-white text-xs sm:text-base font-bold hover:bg-[#5A3C2D] transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next</button>
                           </div>
                         </div>
                       )}
@@ -1658,15 +1666,15 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                         </div>
                       ) : (
                         notes.filter(n => n.flashcards && n.flashcards.length > 0).map(n => (
-                          <button key={n.id} onClick={() => { setSelectedNote(n); }} className="text-left bg-white border border-[#EDE4D8] rounded-3xl p-6 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between group cursor-pointer">
-                            <div>
-                              <span className="text-[10px] font-bold text-[#C26D43] uppercase tracking-wider block mb-1">
+                          <button key={n.id} onClick={() => { setSelectedNote(n); }} className="text-left bg-white border border-[#EDE4D8] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3 group cursor-pointer">
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[10px] font-bold text-[#C26D43] uppercase tracking-wider block mb-1 truncate">
                                 {subjects.find((s) => s.id === n.subjectId)?.icon} {subjects.find((s) => s.id === n.subjectId)?.name}
                               </span>
-                              <h3 className="font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors">{n.title}</h3>
-                              <p className="text-xs text-[#8A7D73] mt-1">{n.flashcards.length} Cards · by {n.authorName}</p>
+                              <h3 className="font-serif font-bold text-[#2C1A12] group-hover:text-[#C26D43] transition-colors truncate">{n.title}</h3>
+                              <p className="text-xs text-[#8A7D73] mt-1 truncate">{n.flashcards.length} Cards · by {n.authorName}</p>
                             </div>
-                            <ChevronRight className="w-5 h-5 text-[#8A7D73] group-hover:text-[#C26D43] transition-colors" />
+                            <ChevronRight className="w-5 h-5 text-[#8A7D73] group-hover:text-[#C26D43] transition-colors shrink-0" />
                           </button>
                         ))
                       )}
@@ -1679,7 +1687,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
           </div>
 
           {/* ─── Floating Ask AI Button ──────────────────────── */}
-          <div className="fixed bottom-6 md:bottom-8 right-6 md:right-8 z-20 w-[90%] md:w-auto">
+          <div className="fixed bottom-4 sm:bottom-6 md:bottom-8 inset-x-4 sm:inset-x-auto sm:right-6 md:right-8 z-30 flex justify-end pointer-events-none">
             <AnimatePresence>
               {isAiChatOpen ? (
                 <motion.div
@@ -1687,7 +1695,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                   initial={{ opacity: 0, y: 20, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 20, scale: 0.95 }}
-                  className="bg-white rounded-[2rem] shadow-2xl border border-[#EDE4D8] w-full md:w-[400px] overflow-hidden flex flex-col h-[500px] max-h-[80vh]"
+                  className="pointer-events-auto bg-white rounded-2xl sm:rounded-[2rem] shadow-2xl border border-[#EDE4D8] w-full sm:w-[400px] overflow-hidden flex flex-col h-[72dvh] sm:h-[500px] max-h-[calc(100dvh-5rem)]"
                 >
                   <div className="p-4 bg-gradient-to-r from-[#684736] to-[#5A3C2D] flex justify-between items-center text-white shrink-0 border-b border-[#8A614A]">
                     <div className="flex items-center gap-3">
@@ -1740,7 +1748,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                     ))}
                   </div>
 
-                  <div className="p-4 bg-white border-t border-[#EDE4D8] shrink-0">
+                  <div className="p-3 sm:p-4 bg-white border-t border-[#EDE4D8] shrink-0">
                     <form onSubmit={handleSendMessage} className="relative">
                       <input
                         type="text"
@@ -1748,7 +1756,7 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
                         onChange={(e) => setChatMessage(e.target.value)}
                         placeholder={isAiTyping ? "AI is typing..." : "Ask a question..."}
                         disabled={isAiTyping}
-                        className="w-full bg-[#FAF7F2] border border-[#EDE4D8] rounded-full py-3 pl-4 pr-12 text-sm text-[#2C1A12] placeholder:text-[#8A7D73] focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] disabled:opacity-50"
+                        className="w-full bg-[#FAF7F2] border border-[#EDE4D8] rounded-full py-2.5 sm:py-3 pl-4 pr-12 text-base sm:text-sm text-[#2C1A12] placeholder:text-[#8A7D73] focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] disabled:opacity-50"
                       />
                       <button
                         type="submit"
@@ -1763,15 +1771,15 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
               ) : (
                 <button
                   onClick={() => setIsAiChatOpen(true)}
-                  className="w-full md:w-auto group flex items-center justify-center gap-3 bg-gradient-to-r from-[#684736] via-[#75503D] to-[#5A3C2D] hover:from-[#5A3C2D] hover:to-[#4A3022] text-white px-6 md:px-7 py-3.5 rounded-full font-bold shadow-2xl shadow-[#5A3C2D]/25 transition-all hover:-translate-y-1 active:translate-y-0 border border-[#8A614A] cursor-pointer"
+                  className="pointer-events-auto group flex items-center justify-center gap-2.5 sm:gap-3 bg-gradient-to-r from-[#684736] via-[#75503D] to-[#5A3C2D] hover:from-[#5A3C2D] hover:to-[#4A3022] text-white px-4 sm:px-6 md:px-7 py-3 sm:py-3.5 rounded-full font-bold shadow-2xl shadow-[#5A3C2D]/25 transition-all hover:-translate-y-1 active:translate-y-0 border border-[#8A614A] cursor-pointer"
                 >
                   <div className="relative flex items-center justify-center">
                     <span className="absolute w-7 h-7 rounded-full bg-[#C26D43]/30 animate-ping pointer-events-none" />
-                    <div className="relative bg-[#C26D43] p-2 rounded-full shadow-md shadow-[#C26D43]/40 group-hover:scale-110 transition-transform">
+                    <div className="relative bg-[#C26D43] p-1.5 sm:p-2 rounded-full shadow-md shadow-[#C26D43]/40 group-hover:scale-110 transition-transform">
                       <Sparkles className="w-4 h-4 text-white" />
                     </div>
                   </div>
-                  <span className="font-serif font-bold text-sm tracking-wide text-white">Ask AI Study Tutor</span>
+                  <span className="font-serif font-bold text-xs sm:text-sm tracking-wide text-white">Ask AI Study Tutor</span>
                 </button>
               )}
             </AnimatePresence>
@@ -1794,41 +1802,42 @@ export default function StudentHub({ onLogout }: StudentHubProps) {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white rounded-3xl shadow-2xl border border-[#EDE4D8] w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden z-10"
+              className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-[#EDE4D8] w-full max-w-5xl h-[90dvh] sm:h-[85vh] flex flex-col overflow-hidden z-10"
             >
               {/* Modal Top Bar */}
-              <div className="p-4 md:px-6 border-b border-[#EDE4D8] flex items-center justify-between bg-[#FAF7F2] shrink-0">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 bg-[#F5EFE6] text-[#C26D43] border border-[#E5DACB] rounded-xl flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5" />
+              <div className="p-3 sm:p-4 md:px-6 border-b border-[#EDE4D8] flex flex-wrap items-center justify-between gap-2 bg-[#FAF7F2] shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 bg-[#F5EFE6] text-[#C26D43] border border-[#E5DACB] rounded-xl flex items-center justify-center shrink-0">
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-serif font-bold text-[#2C1A12] text-sm md:text-base truncate">
                       {pdfModalData.name}
                     </h3>
-                    <p className="text-xs text-[#8A7D73]">In-Browser Interactive Document Reader</p>
+                    <p className="text-[11px] sm:text-xs text-[#8A7D73] hidden sm:block">In-Browser Interactive Document Reader</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <a
                     href={pdfModalData.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-1.5 bg-white border border-[#EDE4D8] text-[#2C1A12] hover:bg-[#FAF7F2] rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs"
+                    className="px-2.5 sm:px-3 py-1.5 bg-white border border-[#EDE4D8] text-[#2C1A12] hover:bg-[#FAF7F2] rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs"
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#C26D43]" /> New Tab
+                    <ExternalLink className="w-3.5 h-3.5 text-[#C26D43]" /> <span className="hidden sm:inline">New Tab</span><span className="sm:hidden">Open</span>
                   </a>
                   <a
                     href={pdfModalData.url}
                     download={pdfModalData.name}
-                    className="px-3 py-1.5 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs"
+                    className="px-2.5 sm:px-3 py-1.5 bg-[#684736] hover:bg-[#58392B] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs"
                   >
-                    <Download className="w-3.5 h-3.5" /> Download
+                    <Download className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Download</span><span className="sm:hidden">Save</span>
                   </a>
                   <button
                     onClick={() => setShowPdfModal(false)}
-                    className="p-1.5 text-[#8A7D73] hover:text-[#2C1A12] rounded-xl hover:bg-[#EDE4D8] transition-colors ml-1 cursor-pointer"
+                    className="p-1.5 text-[#8A7D73] hover:text-[#2C1A12] rounded-xl hover:bg-[#EDE4D8] transition-colors ml-0.5 sm:ml-1 cursor-pointer"
+                    aria-label="Close PDF preview"
                   >
                     <X className="w-5 h-5" />
                   </button>

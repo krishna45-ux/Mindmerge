@@ -20,7 +20,7 @@ export default function NotFoundPage({ onBackToHome }: NotFoundPageProps) {
       </div>
 
       {/* Main Container Card */}
-      <div className="relative z-10 w-full max-w-lg bg-white border border-[#EDE4D8] p-8 sm:p-12 rounded-3xl shadow-[0_12px_44px_rgba(44,26,18,0.06)] text-center flex flex-col items-center">
+      <div className="relative z-10 w-full max-w-lg bg-white border border-[#EDE4D8] p-6 sm:p-12 rounded-2xl sm:rounded-3xl shadow-[0_12px_44px_rgba(44,26,18,0.06)] text-center flex flex-col items-center">
         
         {/* Warm 404 Badge */}
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5EFE6] border border-[#E5DACB] text-xs font-semibold text-[#2C1A12] mb-6">
@@ -46,7 +46,7 @@ export default function NotFoundPage({ onBackToHome }: NotFoundPageProps) {
         </p>
 
         {/* Quick Suggestion Grid */}
-        <div className="grid grid-cols-2 gap-3 w-full mb-8 text-left">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mb-8 text-left">
           <button
             onClick={onBackToHome}
             className="p-3.5 rounded-2xl bg-[#FAF7F2] hover:bg-[#F5EFE6] border border-[#EDE4D8] transition-all duration-200 group flex items-start gap-3"

@@ -472,7 +472,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="flex h-screen font-sans text-[#2C1A12] bg-[#FAF7F2] relative"
+      className="flex h-dvh font-sans text-[#2C1A12] bg-[#FAF7F2] relative overflow-hidden"
     >
       <a href="#main-content" className="skip-link">
         Skip to main content
@@ -484,10 +484,10 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
             initial={{ opacity: 0, y: 50, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: 50, x: '-50%' }}
-            className="fixed bottom-6 left-1/2 z-[60] bg-[#684736] text-white px-6 py-3 rounded-full shadow-xl font-medium flex items-center gap-2 border border-[#8A614A]"
+            className="fixed bottom-5 left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] bg-[#684736] text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl sm:rounded-full shadow-xl font-medium text-xs sm:text-sm flex items-center gap-2 border border-[#8A614A]"
           >
-            <CheckCircle2 className="w-5 h-5 text-[#F6C2A7]" />
-            {toastMessage}
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-[#F6C2A7] shrink-0" />
+            <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -495,7 +495,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
       {/* AI Rating Modal */}
       <AnimatePresence>
         {aiRatingModal.open && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center px-4">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center px-3 sm:px-4 py-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -508,7 +508,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
               initial={{ opacity: 0, scale: 0.9, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 30 }}
-              className="relative bg-white rounded-3xl shadow-2xl border border-[#EDE4D8] p-8 md:p-10 max-w-md w-full text-center"
+              className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-[#EDE4D8] p-5 sm:p-8 md:p-10 max-w-md w-full max-h-[90dvh] overflow-y-auto text-center"
             >
               <div className="relative z-10">
                 <div className="w-16 h-16 mx-auto mb-5 bg-[#F5EFE6] border border-[#E5DACB] rounded-2xl flex items-center justify-center shadow-md">
@@ -574,7 +574,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
       {/* ─── Sidebar ──────────────────────────────────────────── */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-72 bg-white border-r border-[#EDE4D8] flex flex-col transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'} shadow-xl md:shadow-none`}
+        className={`fixed md:static inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-[#EDE4D8] flex flex-col transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'} shadow-xl md:shadow-none`}
       >
         <div className="p-6 flex items-center justify-between">
           <h1 className="font-serif text-2xl font-bold tracking-tight flex items-center gap-2 text-[#2C1A12]">
@@ -640,120 +640,120 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
       {/* ─── Main ──────────────────────────────────────────────── */}
       <main id="main-content" className="flex-1 flex flex-col overflow-hidden w-full bg-[#FAF7F2]">
         {/* Header */}
-        <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#EDE4D8] flex items-center justify-between px-4 md:px-8 shrink-0">
-          <div className="flex items-center gap-3">
-            <button className="md:hidden text-[#8A7D73] hover:text-[#2C1A12]" onClick={() => setIsMobileMenuOpen(true)}>
+        <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#EDE4D8] flex items-center justify-between px-3 sm:px-4 md:px-8 shrink-0 gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button className="md:hidden text-[#8A7D73] hover:text-[#2C1A12] p-1.5 -ml-1 rounded-lg" onClick={() => setIsMobileMenuOpen(true)} aria-label="Open menu">
               <Menu className="w-6 h-6" />
             </button>
-            <h2 className="font-serif text-lg font-bold text-[#2C1A12] hidden sm:block">Teacher Workspace</h2>
+            <h2 className="font-serif text-base sm:text-lg font-bold text-[#2C1A12] truncate">Teacher Workspace</h2>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             {/* Coins badge in header */}
-            <div className="hidden sm:flex items-center gap-2 bg-[#F5EFE6] border border-[#E5DACB] text-[#2C1A12] px-3.5 py-1.5 rounded-full text-xs font-bold shadow-sm">
-              <Coins className="w-4 h-4 text-[#C26D43]" /> {teacher.coins} COINS
+            <div className="flex items-center gap-1.5 bg-[#F5EFE6] border border-[#E5DACB] text-[#2C1A12] px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold shadow-sm whitespace-nowrap">
+              <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C26D43]" /> {teacher.coins} <span className="hidden xs:inline sm:inline">COINS</span>
             </div>
-            <button className="text-[#8A7D73] hover:text-[#2C1A12] relative p-2 hover:bg-[#FAF7F2] rounded-full transition-colors">
+            <button className="text-[#8A7D73] hover:text-[#2C1A12] relative p-1.5 sm:p-2 hover:bg-[#FAF7F2] rounded-full transition-colors">
               <Bell className="w-5 h-5" />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#C26D43] rounded-full animate-pulse"></span>
             </button>
-            <div className="flex items-center gap-3 border-l border-[#EDE4D8] pl-4">
+            <div className="flex items-center gap-2 sm:gap-3 border-l border-[#EDE4D8] pl-2 sm:pl-4">
               <span className="text-sm font-semibold text-[#2C1A12] hidden sm:block">{teacher.name}</span>
-              <img src={teacher.avatar} alt="Profile" className="w-8 h-8 rounded-full ring-2 ring-[#EDE4D8] shadow-sm" referrerPolicy="no-referrer" />
+              <img src={teacher.avatar} alt="Profile" className="w-8 h-8 rounded-full ring-2 ring-[#EDE4D8] shadow-sm object-cover" referrerPolicy="no-referrer" />
             </div>
           </div>
         </header>
 
         {/* Content */}
-        <div className="flex-1 overflow-auto p-4 md:p-8">
+        <div className="flex-1 overflow-auto p-3 sm:p-4 md:p-8">
           {activeTab === 'dashboard' && (
-            <div className="max-w-5xl mx-auto space-y-6">
+            <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6">
               {/* ── Stat Cards ──────────────────────────────── */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0 }}
-                  className="bg-white rounded-2xl p-5 border border-[#EDE4D8] shadow-sm flex items-center justify-between"
+                  className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EDE4D8] shadow-sm flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-[#F5EFE6] rounded-2xl flex items-center justify-center text-[#2C1A12] border border-[#E5DACB]">
-                      <FileText className="w-6 h-6 text-[#C26D43]" />
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#F5EFE6] rounded-2xl flex items-center justify-center text-[#2C1A12] border border-[#E5DACB] shrink-0">
+                      <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-[#C26D43]" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] font-bold text-[#8A7D73] uppercase tracking-wider">Total Notes</p>
-                      <p className="text-2xl font-black text-[#2C1A12] tracking-tight">{myNotes.length}</p>
+                      <p className="text-xl sm:text-2xl font-black text-[#2C1A12] tracking-tight">{myNotes.length}</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-1 bg-[#F5EFE6] text-[#2C1A12] rounded-lg border border-[#E5DACB]">Sync Active</span>
+                  <span className="text-[10px] font-bold px-2 py-1 bg-[#F5EFE6] text-[#2C1A12] rounded-lg border border-[#E5DACB] shrink-0">Sync Active</span>
                 </motion.div>
 
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 }}
-                  className="bg-white rounded-2xl p-5 border border-[#EDE4D8] shadow-sm flex items-center justify-between"
+                  className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EDE4D8] shadow-sm flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-[#F5EFE6] rounded-2xl flex items-center justify-center text-[#2C1A12] border border-[#E5DACB]">
-                      <TrendingUp className="w-6 h-6 text-[#C26D43]" />
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#F5EFE6] rounded-2xl flex items-center justify-center text-[#2C1A12] border border-[#E5DACB] shrink-0">
+                      <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-[#C26D43]" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] font-bold text-[#8A7D73] uppercase tracking-wider">Avg AI Rating</p>
-                      <p className="text-2xl font-black text-[#2C1A12] tracking-tight">{avgRating.toFixed(1)} <span className="text-xs text-[#8A7D73] font-normal">/ 5.0</span></p>
+                      <p className="text-xl sm:text-2xl font-black text-[#2C1A12] tracking-tight">{avgRating.toFixed(1)} <span className="text-xs text-[#8A7D73] font-normal">/ 5.0</span></p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-1 bg-[#F5EFE6] text-[#2C1A12] rounded-lg border border-[#E5DACB]">Quality Verified</span>
+                  <span className="text-[10px] font-bold px-2 py-1 bg-[#F5EFE6] text-[#2C1A12] rounded-lg border border-[#E5DACB] shrink-0">Quality Verified</span>
                 </motion.div>
 
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
-                  className="bg-white rounded-2xl p-5 border border-[#EDE4D8] shadow-sm flex items-center justify-between"
+                  className="bg-white rounded-2xl p-4 sm:p-5 border border-[#EDE4D8] shadow-sm flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-[#F5EFE6] rounded-2xl flex items-center justify-center text-[#2C1A12] border border-[#E5DACB]">
-                      <Award className="w-6 h-6 text-[#C26D43]" />
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#F5EFE6] rounded-2xl flex items-center justify-center text-[#2C1A12] border border-[#E5DACB] shrink-0">
+                      <Award className="w-5 h-5 sm:w-6 sm:h-6 text-[#C26D43]" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[11px] font-bold text-[#8A7D73] uppercase tracking-wider">Student Reviews</p>
-                      <p className="text-2xl font-black text-[#2C1A12] tracking-tight">{totalRatings}</p>
+                      <p className="text-xl sm:text-2xl font-black text-[#2C1A12] tracking-tight">{totalRatings}</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-1 bg-[#F5EFE6] text-[#2C1A12] rounded-lg border border-[#E5DACB]">Community</span>
+                  <span className="text-[10px] font-bold px-2 py-1 bg-[#F5EFE6] text-[#2C1A12] rounded-lg border border-[#E5DACB] shrink-0">Community</span>
                 </motion.div>
               </div>
 
               {/* ── Main Card ──────────────────────────────── */}
-              <div className="bg-white rounded-3xl shadow-sm border border-[#EDE4D8] overflow-hidden">
+              <div className="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-[#EDE4D8] overflow-hidden">
                 {/* Segmented Floating Tabs */}
-                <div className="flex border-b border-[#EDE4D8] bg-[#FAF7F2] p-2 gap-2">
+                <div className="flex border-b border-[#EDE4D8] bg-[#FAF7F2] p-1.5 sm:p-2 gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar">
                   <button
                     onClick={() => setDashboardTab('ai-generation')}
-                    className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${dashboardTab === 'ai-generation' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12] hover:bg-white/60'}`}
+                    className={`flex-1 min-w-fit whitespace-nowrap py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${dashboardTab === 'ai-generation' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12] hover:bg-white/60'}`}
                   >
-                    <Sparkles className="w-4 h-4 text-[#C26D43]" /> AI Master Note
+                    <Sparkles className="w-4 h-4 text-[#C26D43] shrink-0" /> AI Master Note
                   </button>
                   <button
                     onClick={() => setDashboardTab('raw-upload')}
-                    className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${dashboardTab === 'raw-upload' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12] hover:bg-white/60'}`}
+                    className={`flex-1 min-w-fit whitespace-nowrap py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${dashboardTab === 'raw-upload' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12] hover:bg-white/60'}`}
                   >
-                    <Upload className="w-4 h-4 text-[#C26D43]" /> Raw Notes Upload
+                    <Upload className="w-4 h-4 text-[#C26D43] shrink-0" /> Raw Notes Upload
                   </button>
                   <button
                     onClick={() => setDashboardTab('my-notes')}
-                    className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${dashboardTab === 'my-notes' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12] hover:bg-white/60'}`}
+                    className={`flex-1 min-w-fit whitespace-nowrap py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${dashboardTab === 'my-notes' ? 'bg-white text-[#2C1A12] shadow-sm border border-[#EDE4D8]' : 'text-[#6D6056] hover:text-[#2C1A12] hover:bg-white/60'}`}
                   >
-                    <FileText className="w-4 h-4 text-[#C26D43]" /> My Notes
+                    <FileText className="w-4 h-4 text-[#C26D43] shrink-0" /> My Notes
                   </button>
                 </div>
 
-                <div className="p-6 md:p-10">
+                <div className="p-4 sm:p-6 md:p-10">
                   {/* ─── AI Master Note Tab ──────────────── */}
                   {dashboardTab === 'ai-generation' && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 sm:space-y-8">
                       {/* Warm Banner */}
-                      <div className="bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] rounded-3xl p-6 md:p-8 text-white relative overflow-hidden border border-[#8A614A] shadow-lg shadow-[#5A3C2D]/10">
+                      <div className="bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 text-white relative overflow-hidden border border-[#8A614A] shadow-lg shadow-[#5A3C2D]/10">
                         <div className="absolute -right-8 -bottom-8 w-60 h-60 rounded-full bg-[#C26D43]/20 blur-3xl pointer-events-none" />
                         <div className="absolute left-1/4 -top-12 w-48 h-48 rounded-full bg-amber-400/10 blur-2xl pointer-events-none" />
                         
@@ -774,7 +774,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                       {/* Subject Selector */}
                       <div>
                         <label className="block text-sm font-bold text-[#2C1A12] mb-3">Select Subject Pipeline</label>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3">
                           {subjects.map((s) => {
                             const count = subjectNotesCount(s.id);
                             const isSelected = selectedSubject === s.id;
@@ -782,9 +782,9 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                               <button
                                 key={s.id}
                                 onClick={() => setSelectedSubject(s.id)}
-                                className={`p-4 rounded-2xl border text-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${isSelected ? 'border-[#684736] bg-[#F5EFE6] shadow-sm ring-2 ring-[#684736]' : 'border-[#EDE4D8] bg-white hover:border-[#DFD2C0] hover:bg-[#FAF7F2]'}`}
+                                className={`p-3 sm:p-4 rounded-2xl border text-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer ${isSelected ? 'border-[#684736] bg-[#F5EFE6] shadow-sm ring-2 ring-[#684736]' : 'border-[#EDE4D8] bg-white hover:border-[#DFD2C0] hover:bg-[#FAF7F2]'}`}
                               >
-                                <span className="text-3xl block mb-2">{s.icon}</span>
+                                <span className="text-2xl sm:text-3xl block mb-1.5 sm:mb-2">{s.icon}</span>
                                 <span className="text-xs font-bold text-[#2C1A12] leading-tight block truncate">{s.name}</span>
                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full mt-2 inline-block ${count > 0 ? 'bg-[#FAF7F2] text-[#2C1A12] border border-[#EDE4D8]' : 'bg-slate-100 text-slate-500'}`}>
                                   {count} {count === 1 ? 'note' : 'notes'}
@@ -797,7 +797,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
                       {/* Notes preview for subject */}
                       <div>
-                        <div className="flex items-center justify-between mb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                           <label className="text-sm font-bold text-slate-800">Source Notes ({subjectNotesCount(selectedSubject)} available)</label>
                           {subjectNotesCount(selectedSubject) === 0 && (
                             <button
@@ -813,15 +813,19 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                           {notes
                             .filter((n) => n.subjectId === selectedSubject && n.type === 'raw')
                             .map((n) => (
-                              <div key={n.id} className="flex items-center gap-4 p-4 rounded-2xl border border-[#EDE4D8] bg-[#FAF7F2]/60 hover:bg-white hover:border-[#DFD2C0] hover:shadow-md transition-all">
-                                <div className="w-10 h-10 bg-[#F5EFE6] text-[#C26D43] rounded-xl flex items-center justify-center shrink-0 border border-[#E5DACB]">
-                                  <FileText className="w-5 h-5" />
+                              <div key={n.id} className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl border border-[#EDE4D8] bg-[#FAF7F2]/60 hover:bg-white hover:border-[#DFD2C0] hover:shadow-md transition-all">
+                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                  <div className="w-10 h-10 bg-[#F5EFE6] text-[#C26D43] rounded-xl flex items-center justify-center shrink-0 border border-[#E5DACB]">
+                                    <FileText className="w-5 h-5" />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-bold text-slate-800 truncate">{n.title}</p>
+                                    <p className="text-xs text-slate-400 mt-0.5 truncate">by {n.authorName}</p>
+                                  </div>
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-bold text-slate-800 truncate">{n.title}</p>
-                                  <p className="text-xs text-slate-400 mt-0.5">by {n.authorName}</p>
+                                <div className="self-start sm:self-center shrink-0">
+                                  {renderStars(n.aiRating)}
                                 </div>
-                                {renderStars(n.aiRating)}
                               </div>
                             ))}
                           {subjectNotesCount(selectedSubject) === 0 && (
@@ -863,9 +867,9 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
                   {/* ─── Raw Upload Tab ──────────────── */}
                   {dashboardTab === 'raw-upload' && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 sm:space-y-8">
                       {/* Warm Banner */}
-                      <div className="bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] rounded-3xl p-6 md:p-8 text-white relative overflow-hidden border border-[#8A614A] shadow-lg shadow-[#5A3C2D]/10">
+                      <div className="bg-gradient-to-br from-[#684736] via-[#75503D] to-[#5A3C2D] rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 text-white relative overflow-hidden border border-[#8A614A] shadow-lg shadow-[#5A3C2D]/10">
                         <div className="absolute -right-8 -bottom-8 w-60 h-60 rounded-full bg-[#C26D43]/20 blur-3xl pointer-events-none" />
                         <div className="relative z-10">
                           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[#FAF7F2] text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-sm">
@@ -915,20 +919,20 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                       </div>
 
                       {selectedFile ? (
-                        <div className="p-5 border border-lagoon-500/20 rounded-2xl bg-lagoon-500/5 flex items-center justify-between gap-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-lagoon-500 text-white flex items-center justify-center shadow-md">
-                              <FileText className="w-6 h-6" />
+                        <div className="p-4 sm:p-5 border border-lagoon-500/20 rounded-2xl bg-lagoon-500/5 flex items-center justify-between gap-3 sm:gap-4">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-lagoon-500 text-white flex items-center justify-center shadow-md shrink-0">
+                              <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
                             </div>
-                            <div className="text-left">
-                              <p className="font-bold text-slate-800 text-sm md:text-base leading-tight truncate max-w-[200px] sm:max-w-xs">{selectedFile.name}</p>
+                            <div className="text-left min-w-0 flex-1">
+                              <p className="font-bold text-slate-800 text-sm md:text-base leading-tight truncate">{selectedFile.name}</p>
                               <p className="text-xs text-slate-500 mt-0.5">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB · {isExtracting ? 'Extracting text...' : 'Text extracted'}</p>
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => { setSelectedFile(null); setExtractedPdfText(''); }}
-                            className="p-2 hover:bg-slate-200/50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                            className="p-2 hover:bg-slate-200/50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors shrink-0"
                           >
                             <X className="w-5 h-5" />
                           </button>
@@ -939,7 +943,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                           onDragLeave={handleDragLeave}
                           onDrop={handleDrop}
                           onClick={() => fileInputRef.current?.click()}
-                          className={`border-2 border-dashed rounded-3xl p-10 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group ${isDragging ? 'border-lagoon-500 bg-lagoon-500/5 animate-pulse' : 'border-slate-200 hover:border-lagoon-500/50 bg-slate-50 hover:bg-lagoon-500/5'}`}
+                          className={`border-2 border-dashed rounded-2xl sm:rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all duration-300 cursor-pointer group ${isDragging ? 'border-lagoon-500 bg-lagoon-500/5 animate-pulse' : 'border-slate-200 hover:border-lagoon-500/50 bg-slate-50 hover:bg-lagoon-500/5'}`}
                         >
                           <input
                             type="file"
@@ -993,14 +997,14 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             ? n.studentRatings.reduce((a, b) => a + b, 0) / n.studentRatings.length
                             : 0;
                           return (
-                            <div key={n.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 border border-slate-100 rounded-2xl bg-white hover:shadow-md hover:border-lagoon-300/30 transition-all duration-300 gap-4">
-                              <div className="flex items-center gap-4">
+                            <div key={n.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 border border-slate-100 rounded-2xl bg-white hover:shadow-md hover:border-lagoon-300/30 transition-all duration-300 gap-3 sm:gap-4">
+                              <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${n.type === 'master' ? 'bg-amber-100 text-amber-600' : 'bg-lagoon-500/10 text-lagoon-500'}`}>
                                   {n.type === 'master' ? <Sparkles className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
                                 </div>
-                                <div>
-                                  <p className="font-bold text-slate-700">{n.title}</p>
-                                  <div className="flex flex-wrap items-center gap-3 mt-1">
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-bold text-slate-700 break-words">{n.title}</p>
+                                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
                                     <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${n.type === 'master' ? 'bg-amber-100 text-amber-700' : 'bg-lagoon-500/10 text-lagoon-500'}`}>
                                       {n.type === 'master' ? '👑 Master' : 'Raw'}
                                     </span>
@@ -1012,20 +1016,20 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                                         rel={n.pdfData.startsWith('http') ? 'noreferrer' : undefined}
                                         download={n.pdfData.startsWith('data:') ? (n.pdfName || 'document.pdf') : undefined}
                                         onClick={(e) => e.stopPropagation()}
-                                        className="inline-flex items-center gap-1 text-xs text-[#C26D43] hover:text-[#9F512B] font-bold"
+                                        className="inline-flex items-center gap-1 text-xs text-[#C26D43] hover:text-[#9F512B] font-bold max-w-full truncate"
                                       >
-                                        <FileText className="w-3.5 h-3.5" /> {n.pdfName || 'PDF Attachment'}
+                                        <FileText className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{n.pdfName || 'PDF Attachment'}</span>
                                       </a>
                                     )}
                                   </div>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-6 shrink-0">
-                                <div className="text-center">
+                              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-6 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                                <div className="text-left sm:text-center">
                                   <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">AI</p>
                                   {renderStars(n.aiRating)}
                                 </div>
-                                <div className="text-center">
+                                <div className="text-left sm:text-center">
                                   <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Students</p>
                                   {n.studentRatings.length > 0 ? renderStars(Math.round(avgStudentRating * 10) / 10) : <span className="text-xs text-slate-300">No ratings</span>}
                                 </div>
@@ -1058,7 +1062,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
           {/* ─── Classes tab ───── */}
           {activeTab === 'classes' && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto bg-white rounded-3xl shadow-sm border border-[#EDE4D8] p-6 md:p-10">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-[#EDE4D8] p-4 sm:p-6 md:p-10">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
                   <h2 className="font-serif text-2xl font-bold text-[#2C1A12]">My Classes</h2>
@@ -1095,7 +1099,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                         className="border border-[#EDE4D8] rounded-2xl p-6 hover:border-[#C26D43]/40 hover:shadow-md transition-all duration-300 bg-gradient-to-br from-white to-[#FAF7F2]/60 relative overflow-hidden group flex flex-col justify-between"
                       >
                         <div>
-                          <div className="flex items-center justify-between gap-2 mb-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <span className="px-2.5 py-1 bg-[#F5EFE6] text-[#C26D43] rounded-lg text-xs font-bold border border-[#E5DACB]">
                               {cls.code}
                             </span>
@@ -1153,7 +1157,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
               {/* Create Class Modal */}
               <AnimatePresence>
                 {showCreateClassModal && (
-                  <div className="fixed inset-0 z-[70] flex items-center justify-center px-4">
+                  <div className="fixed inset-0 z-[70] flex items-center justify-center px-3 sm:px-4 py-4">
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -1165,7 +1169,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                       initial={{ opacity: 0, scale: 0.95, y: 20 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                      className="relative bg-white rounded-3xl shadow-2xl border border-[#EDE4D8] p-6 md:p-8 max-w-lg w-full"
+                      className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-[#EDE4D8] p-5 sm:p-6 md:p-8 max-w-lg w-full max-h-[90dvh] overflow-y-auto"
                     >
                       <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-3">
@@ -1186,7 +1190,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                       </div>
 
                       <form onSubmit={handleCreateClass} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-bold text-[#6D6056] uppercase tracking-wider mb-1.5">
                               Course Code *
@@ -1197,7 +1201,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                               placeholder="e.g. CS 402"
                               value={newClassCode}
                               onChange={(e) => setNewClassCode(e.target.value)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12] font-semibold"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12] font-semibold"
                             />
                           </div>
                           <div>
@@ -1207,7 +1211,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             <select
                               value={newClassSubject}
                               onChange={(e) => setNewClassSubject(e.target.value)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                             >
                               {subjects.map((sub) => (
                                 <option key={sub.id} value={sub.id}>
@@ -1228,11 +1232,11 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             placeholder="e.g. Cloud Computing & Distributed Systems"
                             value={newClassName}
                             onChange={(e) => setNewClassName(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-bold text-[#6D6056] uppercase tracking-wider mb-1.5">
                               Semester
@@ -1242,7 +1246,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                               placeholder="Fall Semester 2026"
                               value={newClassSemester}
                               onChange={(e) => setNewClassSemester(e.target.value)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                             />
                           </div>
                           <div>
@@ -1255,7 +1259,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                               max="300"
                               value={newClassStudents}
                               onChange={(e) => setNewClassStudents(e.target.value)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                             />
                           </div>
                         </div>
@@ -1285,7 +1289,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
           {/* ─── Resources tab ───── */}
           {activeTab === 'resources' && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto bg-white rounded-3xl shadow-sm border border-[#EDE4D8] p-6 md:p-10">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-[#EDE4D8] p-4 sm:p-6 md:p-10">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
                   <h2 className="font-serif text-2xl font-bold text-[#2C1A12]">Resource Library</h2>
@@ -1341,7 +1345,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                               </span>
                             </div>
                             <div className="flex items-center gap-2 text-xs text-[#8A7D73] font-medium flex-wrap">
-                              <span className="font-mono text-[#6D6056]">{res.fileName}</span>
+                              <span className="font-mono text-[#6D6056] break-all">{res.fileName}</span>
                               <span>&bull;</span>
                               <span>{res.size}</span>
                               <span>&bull;</span>
@@ -1381,7 +1385,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
               {/* Upload Resource Modal */}
               <AnimatePresence>
                 {showUploadResourceModal && (
-                  <div className="fixed inset-0 z-[70] flex items-center justify-center px-4">
+                  <div className="fixed inset-0 z-[70] flex items-center justify-center px-3 sm:px-4 py-4">
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -1393,7 +1397,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                       initial={{ opacity: 0, scale: 0.95, y: 20 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                      className="relative bg-white rounded-3xl shadow-2xl border border-[#EDE4D8] p-6 md:p-8 max-w-lg w-full"
+                      className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-[#EDE4D8] p-5 sm:p-6 md:p-8 max-w-lg w-full max-h-[90dvh] overflow-y-auto"
                     >
                       <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-3">
@@ -1424,11 +1428,11 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             placeholder="e.g. CS401 Course Syllabus & Grading Rubric"
                             value={newResourceTitle}
                             onChange={(e) => setNewResourceTitle(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-bold text-[#6D6056] uppercase tracking-wider mb-1.5">
                               Category
@@ -1436,7 +1440,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             <select
                               value={newResourceCategory}
                               onChange={(e) => setNewResourceCategory(e.target.value as any)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                             >
                               <option value="syllabus">Syllabus</option>
                               <option value="slides">Lecture Slides</option>
@@ -1451,7 +1455,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             <select
                               value={newResourceSubject}
                               onChange={(e) => setNewResourceSubject(e.target.value)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                             >
                               {subjects.map((sub) => (
                                 <option key={sub.id} value={sub.id}>
@@ -1471,7 +1475,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                             placeholder="e.g. CS401_Syllabus_2026.pdf"
                             value={newResourceFileName}
                             onChange={(e) => setNewResourceFileName(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-sm text-[#2C1A12]"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDE4D8] bg-[#FAF7F2] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C26D43]/20 focus:border-[#C26D43] text-base sm:text-sm text-[#2C1A12]"
                           />
                         </div>
 
@@ -1500,7 +1504,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
 
           {/* ─── Settings tab ───── */}
           {activeTab === 'settings' && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto bg-white rounded-3xl shadow-sm border border-[#EDE4D8] p-6 md:p-10">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-[#EDE4D8] p-4 sm:p-6 md:p-10">
               <div className="mb-8">
                 <h2 className="font-serif text-2xl font-bold text-[#2C1A12]">Faculty Settings & Profile</h2>
                 <p className="text-sm text-[#8A7D73] mt-1">Configure your personal faculty profile and avatar across MindMerge AI.</p>
@@ -1570,7 +1574,7 @@ export default function TeacherDashboard({ onGenerate, onPublishDirectly, onLogo
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#FAF7F2] rounded-2xl border border-[#EDE4D8] flex items-center justify-between text-xs text-[#8A7D73]">
+                <div className="p-4 bg-[#FAF7F2] rounded-2xl border border-[#EDE4D8] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#8A7D73]">
                   <span>Faculty Role: <strong className="text-[#2C1A12]">Professor / Content Contributor</strong></span>
                   <span>Coin Multiplier: <strong className="text-[#C26D43]">1.5x on high rating</strong></span>
                 </div>
